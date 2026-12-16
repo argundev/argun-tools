@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Date Calculator · Argun Tools</title>
+<meta name="description" content="Count the days between two dates, add or subtract days and business days, and calculate exact age with a countdown to the next birthday.">
+<meta property="og:title" content="Date Calculator · Argun Tools">
+<meta property="og:description" content="Count the days between two dates, add or subtract days and business days, and calculate exact age with a countdown to the next birthday.">
+<meta property="og:url" content="https://tools.argun.dev/dates/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="dates">
+<main class="tool"><div class="app">
+<div class="cols">
+  <div class="panel stack">
+    <h3 style="margin:0">Between two dates</h3>
+    <div class="fields two"><label class="f"><span>From</span><input class="in" type="date" id="a"></label><label class="f"><span>To</span><input class="in" type="date" id="b"></label></div>
+    <label class="check small"><input type="checkbox" id="incl">Include end date</label>
+    <div class="stats" id="r1"></div>
+    <p class="small muted" id="r1b"></p>
+  </div>
+  <div class="panel stack">
+    <h3 style="margin:0">Add or subtract</h3>
+    <div class="fields two"><label class="f"><span>Start</span><input class="in" type="date" id="s"></label><label class="f"><span>Amount</span><div class="row" style="flex-wrap:nowrap"><input class="in mono" type="number" id="n" value="30" style="flex:1"><select class="in" id="u" style="width:auto"><option value="d">days</option><option value="bd">business days</option><option value="w">weeks</option><option value="m">months</option><option value="y">years</option></select></div></label></div>
+    <div class="seg full" id="op" data-v="+"><button data-v="+">Add</button><button data-v="-">Subtract</button></div>
+    <div class="out" id="r2" style="font-family:var(--sans);font-size:20px;font-weight:600;letter-spacing:-.02em"></div>
+  </div>
+  <div class="panel stack">
+    <h3 style="margin:0">Age</h3>
+    <label class="f"><span>Date of birth</span><input class="in" type="date" id="dob" value="1995-06-15"></label>
+    <div class="stats" id="r3"></div>
+    <p class="small muted" id="r3b"></p>
+  </div>
+  <div class="panel stack">
+    <h3 style="margin:0">Countdown</h3>
+    <div class="fields two"><label class="f"><span>Event</span><input class="in" id="ev" value="New Year"></label><label class="f"><span>Date</span><input class="in" type="datetime-local" id="evd"></label></div>
+    <div class="stats" id="r4"></div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, seg, store } = UI;
+const op = seg($('#op'), add);
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) };
+const days = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+const fmt = d => d.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+const stat = l => l.map(([a, b]) => `<div class="stat"><b>${typeof b == 'number' ? b.toLocaleString() : b}</b><span>${a}</span></div>`).join('');
+function ymd(a, b) { let y = b.getFullYear() - a.getFullYear(), m = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate(); if (d < 0) { m--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate() } if (m < 0) { y--; m += 12 } return [y, m, d] }
+function between() {
+  if (!$('#a').value || !$('#b').value) return;
+  let a = D($('#a').value), b = D($('#b').value), sign = 1; if (b < a) { [a, b] = [b, a]; sign = -1 }
+  const inc = $('#incl').checked ? 1 : 0, n = days(a, b) + inc;
+  let bd = 0; for (let d = new Date(a); d < b || (inc && +d == +b); d.setDate(d.getDate() + 1)) { const w = d.getDay(); if (w && w != 6) bd++ }
+  const [y, m, d] = ymd(a, inc ? new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1) : b);
+  $('#r1').innerHTML = stat([['Days', n * sign], ['Weeks', +(n / 7).toFixed(1)], ['Business days', bd], ['Months', +(n / 30.4369).toFixed(1)]]);
+  const U = UI.lang == 'tr' ? [' yıl, ', ' ay, ', ' gün'] : [' years, ', ' months, ', ' days']; $('#r1b').textContent = `${y ? y + U[0] : ''}${m ? m + U[1] : ''}${d}${U[2]}`;
+}
+function add() {
+  if (!$('#s').value) return;
+  const d = D($('#s').value), n = (parseInt($('#n').value) || 0) * (op.get() == '-' ? -1 : 1), u = $('#u').value;
+  if (u == 'd') d.setDate(d.getDate() + n); else if (u == 'w') d.setDate(d.getDate() + n * 7);
+  else if (u == 'm') { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())) }
+  else if (u == 'y') d.setFullYear(d.getFullYear() + n);
+  else { let k = Math.abs(n); const st = Math.sign(n); while (k > 0) { d.setDate(d.getDate() + st); if (d.getDay() && d.getDay() != 6) k-- } }
+  $('#r2').innerHTML = `${fmt(d)}<br><span class="small muted" style="font-weight:400">${iso(d)}</span>`;
+}
+function age() {
+  if (!$('#dob').value) return; store.set('dob', $('#dob').value);
+  const b = D($('#dob').value), now = new Date(), t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const [y, m, d] = ymd(b, t), total = days(b, t);
+  let nb = new Date(t.getFullYear(), b.getMonth(), b.getDate()); if (nb < t) nb.setFullYear(nb.getFullYear() + 1);
+  const left = days(t, nb);
+  $('#r3').innerHTML = stat([['Years', y], ['Months', m], ['Days', d], ['Days lived', total], ['Weeks lived', Math.floor(total / 7)], ['Next birthday', left ? left + ' days' : 'Today 🎉']]);
+  $('#r3b').textContent = `Born on a ${b.toLocaleDateString(undefined, { weekday: 'long' })}. Turning ${y + (left ? 1 : 0)} on ${fmt(nb)}.`;
+}
+function count() {
+  if (!$('#evd').value) return;
+  store.set('ev', [$('#ev').value, $('#evd').value]);
+  let ms = new Date($('#evd').value) - Date.now(); const past = ms < 0; ms = Math.abs(ms);
+  const s = Math.floor(ms / 1000);
+  $('#r4').innerHTML = stat([['Days', Math.floor(s / 86400)], ['Hours', Math.floor(s % 86400 / 3600)], ['Minutes', Math.floor(s % 3600 / 60)], ['Seconds', s % 60]]) + (past ? '<p class="small muted" style="grid-column:1/-1">This date has passed.</p>' : '');
+}
+const now = new Date();
+$('#a').value = iso(now); $('#b').value = iso(new Date(now.getFullYear(), 11, 31)); $('#s').value = iso(now);
+$('#dob').value = store.get('dob', '1995-06-15');
+const [en, ed] = store.get('ev', ['New Year', `${now.getFullYear() + 1}-01-01T00:00`]); $('#ev').value = en; $('#evd').value = ed;
+['a', 'b', 'incl'].forEach(id => $('#' + id).addEventListener('input', between));
+['s', 'n', 'u'].forEach(id => $('#' + id).addEventListener('input', add));
+$('#dob').oninput = age; $('#ev').oninput = $('#evd').oninput = count;
+between(); add(); age(); count(); setInterval(count, 1000);
+})();
+</script>
+</body>
+</html>

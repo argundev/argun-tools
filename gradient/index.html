@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CSS Gradient Generator · Argun Tools</title>
+<meta name="description" content="Create linear, radial and conic CSS gradients with multiple colour stops. Live preview, copy the CSS or download as PNG.">
+<meta property="og:title" content="CSS Gradient Generator · Argun Tools">
+<meta property="og:description" content="Create linear, radial and conic CSS gradients with multiple colour stops. Live preview, copy the CSS or download as PNG.">
+<meta property="og:url" content="https://tools.argun.dev/gradient/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="gradient">
+<main class="tool"><div class="app">
+<div class="cols side">
+  <div class="stack">
+    <div id="prev" style="height:min(56vh,460px);border-radius:24px;border:1px solid var(--line)"></div>
+    <div class="panel"><div class="copyrow"><pre class="out" id="code"></pre><button class="btn pri" id="cp">Copy</button></div></div>
+  </div>
+  <div class="panel stack">
+    <div class="seg full" id="type" data-v="linear"><button data-v="linear">Linear</button><button data-v="radial">Radial</button><button data-v="conic">Conic</button></div>
+    <label class="f" id="angF"><span>Angle <b id="av"></b></span><input type="range" id="ang" min="0" max="360" value="135"></label>
+    <div id="stops" class="stack" style="gap:8px"></div>
+    <div class="row"><button class="btn sm" id="add">+ Colour</button><button class="btn sm" id="rnd">Random</button><button class="btn sm" id="png">PNG</button></div>
+    <div class="row" id="pre" style="gap:6px"></div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, seg, copy, canvas, toBlob, download } = UI;
+let stops = [['#8b5cf6', 0], ['#ec4899', 50], ['#fb923c', 100]];
+const PRE = [[['#00c6ff', 0], ['#0072ff', 100]], [['#f7971e', 0], ['#ffd200', 100]], [['#11998e', 0], ['#38ef7d', 100]], [['#fc466b', 0], ['#3f5efb', 100]], [['#0f0c29', 0], ['#302b63', 50], ['#24243e', 100]], [['#ffecd2', 0], ['#fcb69f', 100]]];
+const type = seg($('#type'), draw);
+const css = () => { const s = stops.slice().sort((a, b) => a[1] - b[1]).map(([c, p]) => `${c} ${p}%`).join(', '), a = $('#ang').value; return type.get() == 'linear' ? `linear-gradient(${a}deg, ${s})` : type.get() == 'radial' ? `radial-gradient(circle at center, ${s})` : `conic-gradient(from ${a}deg, ${s})` };
+function draw() {
+  $('#av').textContent = $('#ang').value + '°'; $('#angF').hidden = type.get() == 'radial';
+  $('#prev').style.background = css(); $('#code').textContent = 'background: ' + css() + ';';
+  $('#stops').innerHTML = stops.map(([c, p], i) => `<div class="row" style="flex-wrap:nowrap"><input type="color" class="in" data-c="${i}" value="${c}" style="width:46px;flex:none"><input type="range" data-p="${i}" min="0" max="100" value="${p}" class="grow"><span class="mono small" style="width:34px">${p}%</span>${stops.length > 2 ? `<button class="btn sm icon" data-x="${i}">×</button>` : ''}</div>`).join('');
+}
+$('#stops').oninput = e => { const c = e.target.dataset.c, p = e.target.dataset.p; if (c != null) stops[c][0] = e.target.value; if (p != null) { stops[p][1] = +e.target.value; e.target.nextElementSibling.textContent = e.target.value + '%' } $('#prev').style.background = css(); $('#code').textContent = 'background: ' + css() + ';' };
+$('#stops').onclick = e => { const x = e.target.closest('[data-x]'); if (x) { stops.splice(+x.dataset.x, 1); draw() } };
+$('#ang').oninput = draw;
+$('#add').onclick = () => { stops.push(['#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0'), 100]); draw() };
+$('#rnd').onclick = () => { const h = Math.random() * 360; stops = [0, 1, 2].map(i => [`#${Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0')}`, i * 50]); $('#ang').value = Math.random() * 360 | 0; draw() };
+$('#pre').innerHTML = PRE.map((p, i) => `<button data-i="${i}" style="width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:linear-gradient(135deg,${p.map(s => s[0]).join(',')})"></button>`).join('');
+$('#pre').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { stops = PRE[+b.dataset.i].map(s => [...s]); draw() } };
+$('#cp').onclick = () => copy($('#code').textContent);
+$('#png').onclick = async () => { const c = canvas(1920, 1080), x = c.getContext('2d'), s = stops.slice().sort((a, b) => a[1] - b[1]), a = (+$('#ang').value - 90) * Math.PI / 180; let g;
+  if (type.get() == 'radial') g = x.createRadialGradient(960, 540, 0, 960, 540, 1100); else if (type.get() == 'conic' && x.createConicGradient) g = x.createConicGradient(a, 960, 540); else { const L = 1100; g = x.createLinearGradient(960 - Math.cos(a) * L, 540 - Math.sin(a) * L, 960 + Math.cos(a) * L, 540 + Math.sin(a) * L) }
+  s.forEach(([c, p]) => g.addColorStop(p / 100, c)); x.fillStyle = g; x.fillRect(0, 0, 1920, 1080); download(await toBlob(c), 'gradient.png') };
+draw();
+})();
+</script>
+</body>
+</html>

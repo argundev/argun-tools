@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chmod Calculator · Argun Tools</title>
+<meta name="description" content="Calculate Unix/Linux file permissions. Toggle read, write and execute to get the numeric (755) and symbolic (rwxr-xr-x) mode.">
+<meta property="og:title" content="Chmod Calculator · Argun Tools">
+<meta property="og:description" content="Calculate Unix/Linux file permissions. Toggle read, write and execute to get the numeric (755) and symbolic (rwxr-xr-x) mode.">
+<meta property="og:url" content="https://tools.argun.dev/chmod/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="chmod">
+<main class="tool"><div class="app">
+<div class="cols">
+  <div class="panel"><table style="width:100%;border-collapse:collapse;text-align:center" id="tb"></table></div>
+  <div class="stack"><div class="stats" id="st"></div><div class="panel"><label class="f"><span>Or type a mode</span><input class="in mono" id="num" value="755" style="font-size:20px;height:50px"></label><div class="row" id="pre" style="margin-top:12px;gap:6px"></div></div><div class="panel"><div class="copyrow"><div class="out" id="cmd"></div><button class="btn pri" id="cp">Copy</button></div></div></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy } = UI;
+let m = [7, 5, 5];
+const W = ['Owner', 'Group', 'Public'], P = [['Read', 4], ['Write', 2], ['Execute', 1]];
+function draw() {
+  $('#tb').innerHTML = `<tr><th></th>${W.map(w => `<th style="padding:10px;font-size:13px;color:var(--muted)">${w}</th>`).join('')}</tr>` + P.map(([p, b]) => `<tr style="border-top:1px solid var(--line)"><td style="text-align:left;padding:14px 6px;font-weight:600">${p}</td>${m.map((v, i) => `<td><label class="check" style="justify-content:center"><input type="checkbox" data-w="${i}" data-b="${b}" ${v & b ? 'checked' : ''}></label></td>`).join('')}</tr>`).join('');
+  const sym = m.map(v => (v & 4 ? 'r' : '-') + (v & 2 ? 'w' : '-') + (v & 1 ? 'x' : '-')).join('');
+  $('#st').innerHTML = `<div class="stat hl"><b>${m.join('')}</b><span>Numeric</span></div><div class="stat"><b class="mono" style="font-size:20px">${sym}</b><span>Symbolic</span></div>`;
+  $('#cmd').textContent = `chmod ${m.join('')} file`; if (document.activeElement != $('#num')) $('#num').value = m.join('');
+}
+$('#tb').onchange = e => { const c = e.target; m[+c.dataset.w] ^= +c.dataset.b; draw() };
+$('#num').oninput = () => { const v = $('#num').value.trim(); if (/^[0-7]{3}$/.test(v)) { m = [...v].map(Number); draw() } };
+$('#pre').innerHTML = [['755', 'Folders, scripts'], ['644', 'Files'], ['600', 'Private'], ['700', 'Private dir'], ['777', 'Everyone']].map(([v, l]) => `<button class="btn sm" data-v="${v}" title="${l}">${v}</button>`).join('');
+$('#pre').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { m = [...b.dataset.v].map(Number); draw() } };
+$('#cp').onclick = () => copy($('#cmd').textContent);
+draw();
+})();
+</script>
+</body>
+</html>

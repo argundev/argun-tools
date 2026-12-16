@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Add Page Numbers to PDF · Argun Tools</title>
+<meta name="description" content="Add page numbers in any corner and an optional diagonal text watermark to a PDF. Free and private.">
+<meta property="og:title" content="Add Page Numbers to PDF · Argun Tools">
+<meta property="og:description" content="Add page numbers in any corner and an optional diagonal text watermark to a PDF. Free and private.">
+<meta property="og:url" content="https://tools.argun.dev/pdf-numbers/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="pdf-numbers">
+<main class="tool"><div class="app">
+<div class="cols side-l">
+  <div class="panel stack">
+    <div id="drop"></div>
+    <div class="f"><span>Position</span><div class="seg full" id="pos" data-v="bc"><button data-v="bl">↙</button><button data-v="bc">↓</button><button data-v="br">↘</button><button data-v="tl">↖</button><button data-v="tc">↑</button><button data-v="tr">↗</button></div></div>
+    <label class="f"><span>Format</span><select class="in" id="fmt"><option value="n">1</option><option value="nN">1 / 10</option><option value="p">Page 1 of 10</option><option value="s">- 1 -</option></select></label>
+    <div class="fields two"><label class="f"><span>Start at</span><input class="in mono" id="st" value="1"></label><label class="f"><span>Font size</span><input class="in mono" id="fs" value="11"></label></div>
+    <label class="check"><input type="checkbox" id="skip">Skip the first page</label>
+    <hr class="sep">
+    <label class="f"><span>Watermark text (optional)</span><input class="in" id="wm" placeholder="CONFIDENTIAL"></label>
+    <label class="f"><span>Watermark opacity <b id="ov"></b></span><input type="range" id="op" min="5" max="60" value="15"></label>
+    <button class="btn pri wide" id="go" disabled>Save PDF</button>
+    <p class="note">Standard PDF fonts can't show some letters (ğ, ş, ı); they are replaced with their closest plain letters.</p>
+  </div>
+  <div class="panel" style="display:grid;place-items:center;min-height:420px"><div id="pv" style="position:relative;width:260px;aspect-ratio:1/1.414;background:#fff;border-radius:6px;box-shadow:0 20px 40px -20px rgba(0,0,0,.4);color:#111;overflow:hidden"><div style="position:absolute;inset:28px;display:grid;gap:8px;align-content:start">${'<i></i>'}</div><span id="pn" style="position:absolute;font:11px Helvetica,Arial"></span><span id="pw" style="position:absolute;inset:0;display:grid;place-items:center;font:700 26px Helvetica,Arial;transform:rotate(-35deg);color:#888"></span></div></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script><script src="../assets/vendor/pdf-lib.min.js"></script>
+<script>
+(() => {
+const { $, seg, download, base, toast } = UI;
+let bytes, name, count = 10;
+const pos = seg($('#pos'), pv);
+const lines = '<div style="height:8px;background:#e6e6e6;border-radius:3px;width:'; $('#pv div').innerHTML = [90, 100, 80, 95, 70, 100, 85, 60].map(w => lines + w + '%"></div>').join('');
+const ascii = s => s.replace(/[ğĞ]/g, c => c == 'ğ' ? 'g' : 'G').replace(/[şŞ]/g, c => c == 'ş' ? 's' : 'S').replace(/ı/g, 'i').replace(/İ/g, 'I').normalize('NFKD').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+const label = (i, N) => { const f = $('#fmt').value; return f == 'nN' ? `${i} / ${N}` : f == 'p' ? `Page ${i} of ${N}` : f == 's' ? `- ${i} -` : String(i) };
+function pv() { const p = pos.get(), s = $('#pn'); s.textContent = label(+$('#st').value || 1, count); s.style.cssText = `position:absolute;font:11px Helvetica,Arial;${p[0] == 'b' ? 'bottom:12px' : 'top:12px'};${p[1] == 'l' ? 'left:16px' : p[1] == 'r' ? 'right:16px' : 'left:50%;transform:translateX(-50%)'}`; $('#pw').textContent = $('#wm').value; $('#pw').style.opacity = $('#op').value / 100; $('#ov').textContent = $('#op').value + '%' }
+document.querySelector('.app').addEventListener('input', pv);
+UI.drop($('#drop'), { accept: 'application/pdf,.pdf', mini: true, title: 'Choose a PDF', hint: 'Drop or click', icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>', async onFiles([f]) { bytes = new Uint8Array(await f.arrayBuffer()); name = base(f.name); try { const d = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true }); count = d.getPageCount() } catch (e) { return toast('Could not read this PDF') } $('#drop').querySelector('b').textContent = f.name; $('#go').disabled = false; pv() } });
+$('#go').onclick = async () => {
+  const { PDFDocument, StandardFonts, rgb, degrees } = PDFLib, d = await PDFDocument.load(bytes, { ignoreEncryption: true }), font = await d.embedFont(StandardFonts.Helvetica), bold = await d.embedFont(StandardFonts.HelveticaBold);
+  const pages = d.getPages(), skip = $('#skip').checked, N = pages.length - (skip ? 1 : 0), st = +$('#st').value || 1, fs = +$('#fs').value || 11, p = pos.get(), wm = ascii($('#wm').value.trim());
+  pages.forEach((pg, i) => {
+    const { width: W, height: H } = pg.getSize();
+    if (!(skip && i == 0)) { const t = ascii(label(st + i - (skip ? 1 : 0), N + st - 1)), w = font.widthOfTextAtSize(t, fs), m = 28; pg.drawText(t, { x: p[1] == 'l' ? m : p[1] == 'r' ? W - m - w : (W - w) / 2, y: p[0] == 'b' ? m : H - m - fs, size: fs, font, color: rgb(.2, .2, .2) }) }
+    if (wm) { const sz = Math.min(W, H) / Math.max(6, wm.length) * 1.4, w = bold.widthOfTextAtSize(wm, sz), a = Math.atan2(H, W); pg.drawText(wm, { x: W / 2 - Math.cos(a) * w / 2 + Math.sin(a) * sz / 3, y: H / 2 - Math.sin(a) * w / 2 - Math.cos(a) * sz / 3, size: sz, font: bold, color: rgb(.5, .5, .5), opacity: +$('#op').value / 100, rotate: degrees(a * 180 / Math.PI) }) }
+  });
+  download(new Blob([await d.save()], { type: 'application/pdf' }), name + '-numbered.pdf');
+};
+pv();
+})();
+</script>
+</body>
+</html>

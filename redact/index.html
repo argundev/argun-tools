@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Blur & Redact Images · Argun Tools</title>
+<meta name="description" content="Blur, pixelate or black out faces, number plates, emails and passwords in screenshots and photos. Runs in your browser.">
+<meta property="og:title" content="Blur & Redact Images · Argun Tools">
+<meta property="og:description" content="Blur, pixelate or black out faces, number plates, emails and passwords in screenshots and photos. Runs in your browser.">
+<meta property="og:url" content="https://tools.argun.dev/redact/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="redact">
+<main class="tool"><div class="app">
+<div id="drop"></div>
+<div id="work" hidden>
+  <div class="cols side">
+    <div class="view checker" style="padding:14px">
+      <canvas id="cv" style="max-height:74vh;cursor:crosshair;touch-action:none"></canvas>
+    </div>
+    <div class="stack">
+      <div class="panel stack">
+        <div class="f"><span>Effect</span><div class="seg full" id="fx" data-v="pixel"><button data-v="pixel">Pixelate</button><button data-v="blur">Blur</button><button data-v="box">Box</button></div></div>
+        <label class="f"><span>Strength <b id="sv">60</b></span><input type="range" id="str" min="10" max="100" value="60"></label>
+        <label class="f" id="colF" hidden><span>Box colour</span><input class="in" type="color" id="col" value="#000000"></label>
+        <p class="note">Drag over the parts you want to hide. Each area keeps its own effect.</p>
+        <div class="row"><button class="btn sm" id="undo">Undo</button><button class="btn sm" id="reset">Clear all</button></div>
+      </div>
+      <div class="panel stack" style="gap:8px">
+        <button class="btn pri wide" id="dl">Download</button>
+        <button class="btn wide" id="cp">Copy image</button>
+        <button class="btn wide" id="new">New image</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, download, loadImage, toBlob, canvas, seg, toast, base } = UI;
+let img, rects = [], cur, start, name, type;
+const cv = $('#cv'), x = cv.getContext('2d');
+const fx = seg($('#fx'), v => { $('#colF').hidden = v != 'box' });
+$('#str').oninput = () => $('#sv').textContent = $('#str').value;
+UI.drop($('#drop'), { accept: 'image/*', title: 'Drop a screenshot or photo', onFiles: async ([f]) => {
+  try { img = await loadImage(f); name = base(f.name); type = f.type == 'image/jpeg' ? 'image/jpeg' : 'image/png'; rects = []; cv.width = img.naturalWidth; cv.height = img.naturalHeight; $('#drop').hidden = true; $('#work').hidden = false; draw() } catch (e) { toast(e.message) }
+}});
+$('#new').onclick = () => { $('#work').hidden = true; $('#drop').hidden = false };
+function apply(ctx, r) {
+  let [x0, y0, w, h] = r.r; if (w < 0) { x0 += w; w = -w } if (h < 0) { y0 += h; h = -h } if (w < 2 || h < 2) return;
+  const base = Math.max(img.naturalWidth, img.naturalHeight);
+  if (r.fx == 'box') { ctx.fillStyle = r.col; ctx.fillRect(x0, y0, w, h); return }
+  if (r.fx == 'pixel') {
+    const b = Math.max(4, base * r.s / 100 * .035), sw = Math.max(1, Math.round(w / b)), sh = Math.max(1, Math.round(h / b)), t = canvas(sw, sh);
+    t.getContext('2d').drawImage(ctx.canvas, x0, y0, w, h, 0, 0, sw, sh);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(t, 0, 0, sw, sh, x0, y0, w, h); ctx.imageSmoothingEnabled = true; return;
+  }
+  const px = base * r.s / 100 * .02, pad = px * 3, t = canvas(w + pad * 2, h + pad * 2), tx = t.getContext('2d');
+  tx.filter = `blur(${px}px)`; tx.drawImage(ctx.canvas, x0 - pad, y0 - pad, w + pad * 2, h + pad * 2, 0, 0, w + pad * 2, h + pad * 2);
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.drawImage(t, x0 - pad, y0 - pad); ctx.restore();
+}
+function render(ctx, live) { ctx.drawImage(img, 0, 0); rects.forEach(r => apply(ctx, r)); if (live && cur) { apply(ctx, cur); ctx.strokeStyle = '#b6e600'; ctx.lineWidth = Math.max(2, cv.width / 400); ctx.setLineDash([ctx.lineWidth * 4, ctx.lineWidth * 3]); ctx.strokeRect(...cur.r); ctx.setLineDash([]) } }
+const draw = () => render(x, true);
+const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * cv.width, (e.clientY - b.top) / b.height * cv.height] };
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); start = pos(e); cur = { r: [...start, 0, 0], fx: fx.get(), s: +$('#str').value, col: $('#col').value } });
+cv.addEventListener('pointermove', e => { if (!cur) return; const p = pos(e); cur.r = [start[0], start[1], p[0] - start[0], p[1] - start[1]]; draw() });
+cv.addEventListener('pointerup', () => { if (cur && Math.abs(cur.r[2]) > 3 && Math.abs(cur.r[3]) > 3) rects.push(cur); cur = null; draw() });
+$('#undo').onclick = () => { rects.pop(); draw() };
+$('#reset').onclick = () => { rects = []; draw() };
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key == 'z') { e.preventDefault(); rects.pop(); draw() } });
+const out = () => { const c = canvas(cv.width, cv.height); render(c.getContext('2d')); return c };
+$('#dl').onclick = async () => download(await toBlob(out(), type, .95), name + '-redacted.' + (type == 'image/jpeg' ? 'jpg' : 'png'));
+$('#cp').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': toBlob(out()) })]); toast('Image copied') } catch (e) { toast('Copy not supported — use Download') } };
+})();
+</script>
+</body>
+</html>

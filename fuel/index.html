@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fuel Cost Calculator · Argun Tools</title>
+<meta name="description" content="Calculate the fuel cost of a trip from distance, consumption and fuel price — total and per person.">
+<meta property="og:title" content="Fuel Cost Calculator · Argun Tools">
+<meta property="og:description" content="Calculate the fuel cost of a trip from distance, consumption and fuel price — total and per person.">
+<meta property="og:url" content="https://tools.argun.dev/fuel/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="fuel">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+UI.calc({
+  fields: [{ k: 'd', l: 'Distance (km)', v: '450' }, { k: 'c', l: 'Consumption (L/100 km)', v: '6.5', h: 1 }, { k: 'p', l: 'Fuel price per litre', v: '45', h: 1 }, { k: 'n', l: 'People sharing', v: '1', h: 1 }, { k: 'rt', l: 'Round trip', t: 'check', h: 1 }],
+  run(v, { num, nf }) {
+    const d = num(v.d) * (v.rt ? 2 : 1), l = d * num(v.c) / 100, cost = l * num(v.p), n = Math.max(1, num(v.n));
+    return { stats: [['Trip cost', nf(cost), 1], ['Fuel needed', nf(l, 1) + ' L'], ['Per person', nf(cost / n)]], rows: [['Distance', nf(d) + ' km'], ['Cost per km', nf(cost / d, 2)], ['km per litre', nf(100 / num(v.c), 1)], ['MPG (US)', nf(235.215 / num(v.c), 1)]] };
+  }
+});
+</script>
+</body>
+</html>

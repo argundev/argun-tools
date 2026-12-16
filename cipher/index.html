@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Caesar Cipher, ROT13 & Vigenère · Argun Tools</title>
+<meta name="description" content="Encode and decode text with classic ciphers: Caesar shift, ROT13, Atbash and Vigenère. Great for puzzles and escape rooms.">
+<meta property="og:title" content="Caesar Cipher, ROT13 & Vigenère · Argun Tools">
+<meta property="og:description" content="Encode and decode text with classic ciphers: Caesar shift, ROT13, Atbash and Vigenère. Great for puzzles and escape rooms.">
+<meta property="og:url" content="https://tools.argun.dev/cipher/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="cipher">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const A = 'abcdefghijklmnopqrstuvwxyz';
+const shift = (s, k) => s.replace(/[a-z]/gi, c => { const u = c <= 'Z', i = (A.indexOf(c.toLowerCase()) + k % 26 + 26) % 26; return u ? A[i].toUpperCase() : A[i] });
+const vig = (s, key, d) => { const K = key.toLowerCase().replace(/[^a-z]/g, ''); if (!K) return s; let j = 0; return s.replace(/[a-z]/gi, c => { const k = A.indexOf(K[j++ % K.length]); return shift(c, d ? -k : k) }) };
+UI.calc({
+  fields: [{ k: 'c', l: 'Cipher', t: 'seg', o: [['caesar', 'Caesar'], ['rot13', 'ROT13'], ['atbash', 'Atbash'], ['vig', 'Vigenère']] }, { k: 'd', l: 'Direction', t: 'seg', o: [['e', 'Encode'], ['d', 'Decode']] }, { k: 's', l: 'Shift (Caesar)', t: 'range', min: 1, max: 25, v: 3 }, { k: 'key', l: 'Key (Vigenère)', t: 'text', v: 'ARGUN' }, { k: 't', l: 'Text', t: 'area', v: 'Meet me at the old bridge at noon.', rows: 140 }],
+  mono: false, outRows: 140,
+  run(v) {
+    const d = v.d == 'd', t = v.t;
+    const out = v.c == 'caesar' ? shift(t, d ? -v.s : +v.s) : v.c == 'rot13' ? shift(t, 13) : v.c == 'atbash' ? t.replace(/[a-z]/gi, c => { const u = c <= 'Z', r = A[25 - A.indexOf(c.toLowerCase())]; return u ? r.toUpperCase() : r }) : vig(t, v.key, d);
+    return { text: out, note: v.c == 'caesar' ? 'Tip: decode an unknown Caesar message by sliding the shift until it reads correctly.' : '' };
+  }
+});
+})();
+</script>
+</body>
+</html>

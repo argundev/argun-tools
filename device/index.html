@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What's My Browser? Device Info · Argun Tools</title>
+<meta name="description" content="See your browser, operating system, screen size, pixel ratio, language, time zone and which web features your device supports.">
+<meta property="og:title" content="What's My Browser? Device Info · Argun Tools">
+<meta property="og:description" content="See your browser, operating system, screen size, pixel ratio, language, time zone and which web features your device supports.">
+<meta property="og:url" content="https://tools.argun.dev/device/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="device">
+<main class="tool"><div class="app">
+<div class="cols"><div class="panel"><h3>Device</h3><dl class="kv" id="a" style="grid-template-columns:auto 1fr"></dl></div><div class="panel"><h3>Features</h3><div id="f" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div></div></div>
+<div class="panel" style="margin-top:14px"><h3>User agent <button class="btn sm" id="cp">Copy all</button></h3><div class="out" id="ua"></div></div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, esc } = UI;
+const ua = navigator.userAgent, d = navigator.userAgentData;
+const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Unknown';
+const ver = (ua.match(/(?:Edg|OPR|Firefox|Chrome|Version)\/([\d.]+)/) || [])[1] || '';
+const os = /Windows NT 10/.test(ua) ? 'Windows 10/11' : /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS ' + ((ua.match(/OS (\d+[_\d]*)/) || [])[1] || '').replace(/_/g, '.') : /Mac OS X/.test(ua) ? 'macOS' : /Android/.test(ua) ? 'Android ' + ((ua.match(/Android ([\d.]+)/) || [])[1] || '') : /Linux/.test(ua) ? 'Linux' : 'Unknown';
+const rows = [['Browser', br + ' ' + ver], ['Operating system', os], ['Device type', /Mobi|Android|iPhone/.test(ua) ? 'Phone' : /iPad|Tablet/.test(ua) ? 'Tablet' : 'Desktop'], ['Screen', `${screen.width} × ${screen.height}`], ['Window', `${innerWidth} × ${innerHeight}`], ['Pixel ratio', devicePixelRatio], ['Colour depth', screen.colorDepth + '-bit'], ['Colour scheme', matchMedia('(prefers-color-scheme: dark)').matches ? 'Dark' : 'Light'], ['Language', navigator.languages.join(', ')], ['Time zone', Intl.DateTimeFormat().resolvedOptions().timeZone], ['CPU cores', navigator.hardwareConcurrency || '—'], ['Memory', navigator.deviceMemory ? '≥ ' + navigator.deviceMemory + ' GB' : '—'], ['Touch points', navigator.maxTouchPoints], ['Online', navigator.onLine ? 'Yes' : 'No'], ['Cookies', navigator.cookieEnabled ? 'Enabled' : 'Disabled']];
+$('#a').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+const F = [['WebGL', !!document.createElement('canvas').getContext('webgl')], ['WebGPU', 'gpu' in navigator], ['WebAssembly', typeof WebAssembly == 'object'], ['Service workers', 'serviceWorker' in navigator], ['Notifications', 'Notification' in window], ['Geolocation', 'geolocation' in navigator], ['Camera / mic', !!navigator.mediaDevices], ['Bluetooth', 'bluetooth' in navigator], ['Web Share', 'share' in navigator], ['Clipboard', 'clipboard' in navigator], ['Speech recognition', 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window], ['Speech synthesis', 'speechSynthesis' in window], ['View transitions', 'startViewTransition' in document], ['EyeDropper', 'EyeDropper' in window], ['On-device translation', 'Translator' in self], ['File System Access', 'showOpenFilePicker' in window]];
+$('#f').innerHTML = F.map(([k, v]) => `<div class="row small" style="flex-wrap:nowrap"><span style="width:18px;height:18px;border-radius:6px;display:grid;place-items:center;font-size:11px;background:${v ? 'var(--fg)' : 'var(--line)'};color:var(--bg)">${v ? '✓' : ''}</span><span class="${v ? '' : 'muted'}">${k}</span></div>`).join('');
+$('#ua').textContent = ua;
+$('#cp').onclick = () => copy(rows.map(r => r.join(': ')).join('\n') + '\nUser agent: ' + ua);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JSON to TypeScript Interface · Argun Tools</title>
+<meta name="description" content="Paste JSON and instantly get TypeScript interfaces and types, with nested objects, arrays and optional fields detected.">
+<meta property="og:title" content="JSON to TypeScript Interface · Argun Tools">
+<meta property="og:description" content="Paste JSON and instantly get TypeScript interfaces and types, with nested objects, arrays and optional fields detected.">
+<meta property="og:url" content="https://tools.argun.dev/ts/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="ts">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const pas = s => (s.replace(/[^a-zA-Z0-9]+(.)?/g, (m, c) => c ? c.toUpperCase() : '').replace(/^./, c => c.toUpperCase()) || 'Item').replace(/^\d/, '_$&');
+const key = k => /^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k);
+function gen(root, name, semi) {
+  const out = [], seen = new Map();
+  function typeOf(v, nm) {
+    if (v === null) return 'null';
+    if (Array.isArray(v)) { if (!v.length) return 'unknown[]'; if (v.every(x => x && typeof x == 'object' && !Array.isArray(x))) { const merged = {}, cnt = {}; v.forEach(o => Object.entries(o).forEach(([k, x]) => { if (!(k in merged) || merged[k] === null) merged[k] = x; cnt[k] = (cnt[k] || 0) + 1 })); const opt = Object.keys(merged).filter(k => cnt[k] < v.length); return iface(merged, nm.replace(/s$/, ''), opt) + '[]' } const ts = [...new Set(v.map(x => typeOf(x, nm)))]; return (ts.length > 1 ? `(${ts.join(' | ')})` : ts[0]) + '[]' }
+    if (typeof v == 'object') return iface(v, nm, []);
+    return typeof v;
+  }
+  function iface(o, nm, opt) {
+    nm = pas(nm); const body = Object.entries(o).map(([k, v]) => `  ${key(k)}${opt.includes(k) ? '?' : ''}: ${typeOf(v, k)}${semi}`).join('\n'), sig = body;
+    if (seen.has(sig)) return seen.get(sig);
+    let n = nm, i = 2; while (out.some(x => x.n == n)) n = nm + i++;
+    seen.set(sig, n); out.push({ n, s: `export interface ${n} {\n${body}\n}` }); return n;
+  }
+  const t = typeOf(root, name); if (!out.length || typeof root != 'object' || Array.isArray(root)) out.push({ n: 'x', s: `export type ${pas(name)} = ${t}${semi}` });
+  return out.map(x => x.s).reverse().join('\n\n');
+}
+UI.calc({
+  fields: [{ k: 'j', l: 'JSON', t: 'area', mono: 1, rows: 340, v: '{\n  "id": 42,\n  "name": "Argun",\n  "active": true,\n  "tags": ["tools", "free"],\n  "owner": { "email": "hello@argun.dev", "since": "2026-01-01" },\n  "tools": [{ "key": "qr", "uses": 120 }, { "key": "pdf", "uses": 80, "beta": true }]\n}' }, { k: 'n', l: 'Root name', t: 'text', v: 'Root', h: 1 }, { k: 'sc', l: 'Semicolons', t: 'check', v: true, h: 1 }],
+  takeText: 'j', outRows: 360, dl: 'types.ts',
+  run(v) { try { return { text: gen(JSON.parse(v.j), v.n || 'Root', v.sc ? ';' : '') } } catch (e) { return { note: '<span style="color:var(--o)">' + UI.esc(e.message) + '</span>' } } }
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NATO & Turkish Spelling Alphabet · Argun Tools</title>
+<meta name="description" content="Spell any word letter by letter with the NATO phonetic alphabet or the Turkish city alphabet (Adana, Bolu, Ceyhan…).">
+<meta property="og:title" content="NATO & Turkish Spelling Alphabet · Argun Tools">
+<meta property="og:description" content="Spell any word letter by letter with the NATO phonetic alphabet or the Turkish city alphabet (Adana, Bolu, Ceyhan…).">
+<meta property="og:url" content="https://tools.argun.dev/nato/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="nato">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const N = { A: 'Alfa', B: 'Bravo', C: 'Charlie', D: 'Delta', E: 'Echo', F: 'Foxtrot', G: 'Golf', H: 'Hotel', I: 'India', J: 'Juliett', K: 'Kilo', L: 'Lima', M: 'Mike', N: 'November', O: 'Oscar', P: 'Papa', Q: 'Quebec', R: 'Romeo', S: 'Sierra', T: 'Tango', U: 'Uniform', V: 'Victor', W: 'Whiskey', X: 'X-ray', Y: 'Yankee', Z: 'Zulu', 0: 'Zero', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine' };
+const T = { A: 'Adana', B: 'Bolu', C: 'Ceyhan', Ç: 'Çanakkale', D: 'Denizli', E: 'Edirne', F: 'Fatsa', G: 'Giresun', Ğ: 'Yumuşak G', H: 'Hatay', I: 'Isparta', İ: 'İzmir', J: 'Jandarma', K: 'Kars', L: 'Lüleburgaz', M: 'Muş', N: 'Niğde', O: 'Ordu', Ö: 'Ödemiş', P: 'Polatlı', Q: 'Kuvvet', R: 'Rize', S: 'Sinop', Ş: 'Şırnak', T: 'Tokat', U: 'Uşak', Ü: 'Ünye', V: 'Van', W: 'Duble V', X: 'Iks', Y: 'Yozgat', Z: 'Zonguldak', 0: 'Sıfır', 1: 'Bir', 2: 'İki', 3: 'Üç', 4: 'Dört', 5: 'Beş', 6: 'Altı', 7: 'Yedi', 8: 'Sekiz', 9: 'Dokuz' };
+UI.calc({
+  fields: [{ k: 't', l: 'Text', t: 'text', v: 'Argun' }, { k: 'a', l: 'Alphabet', t: 'seg', o: [['n', 'NATO'], ['t', 'Turkish']] }],
+  run(v) {
+    const D = v.a == 'n' ? N : T, up = v.a == 't' ? v.t.toLocaleUpperCase('tr') : v.t.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const parts = [...up].map(c => c == ' ' ? '—' : D[c] || c);
+    return { html: `<div class="panel" style="display:flex;flex-wrap:wrap;gap:8px">${[...up].map((c, i) => c == ' ' ? '<span style="width:12px"></span>' : `<span style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center;animation:in .4s ${i * 30}ms var(--ease) both"><b style="font-size:22px;display:block">${c}</b><span class="small muted">${D[c] || ''}</span></span>`).join('')}</div>`, text: parts.join(' ') };
+  }
+});
+})();
+</script>
+</body>
+</html>

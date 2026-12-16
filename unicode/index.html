@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Unicode Character Inspector · Argun Tools</title>
+<meta name="description" content="Inspect every character in a text: code points, UTF-8 bytes, names and categories. Find hidden zero-width and invisible characters.">
+<meta property="og:title" content="Unicode Character Inspector · Argun Tools">
+<meta property="og:description" content="Inspect every character in a text: code points, UTF-8 bytes, names and categories. Find hidden zero-width and invisible characters.">
+<meta property="og:url" content="https://tools.argun.dev/unicode/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="unicode">
+<main class="tool"><div class="app">
+<div class="panel"><textarea class="in" id="t" style="min-height:120px;font-size:18px">Café ☕ İ​ş 👋🏽</textarea><div class="row" style="margin-top:10px"><button class="btn sm" id="clean">Remove invisible characters</button><span class="small muted" id="sum"></span></div></div>
+<div class="panel flush" style="margin-top:14px;overflow:auto"><table id="tb" style="width:100%;border-collapse:collapse;font-size:13.5px"></table></div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, esc, copy } = UI;
+const INV = /[​-‏‪-‮⁠-⁤﻿­᠎]/g;
+const NAMES = { 0x200B: 'ZERO WIDTH SPACE', 0x200C: 'ZERO WIDTH NON-JOINER', 0x200D: 'ZERO WIDTH JOINER', 0x200E: 'LEFT-TO-RIGHT MARK', 0x200F: 'RIGHT-TO-LEFT MARK', 0xFEFF: 'BYTE ORDER MARK', 0x00A0: 'NO-BREAK SPACE', 0x00AD: 'SOFT HYPHEN', 0x2060: 'WORD JOINER', 0x0020: 'SPACE', 0x000A: 'LINE FEED', 0x0009: 'TAB' };
+const cat = c => /\p{Lu}/u.test(c) ? 'Uppercase letter' : /\p{Ll}/u.test(c) ? 'Lowercase letter' : /\p{N}/u.test(c) ? 'Number' : /\p{Extended_Pictographic}/u.test(c) ? 'Emoji' : /\p{M}/u.test(c) ? 'Combining mark' : /\p{P}/u.test(c) ? 'Punctuation' : /\p{S}/u.test(c) ? 'Symbol' : /\p{Z}/u.test(c) ? 'Space' : /\p{Cf}/u.test(c) ? 'Format (invisible)' : /\p{Cc}/u.test(c) ? 'Control' : 'Other';
+function run() {
+  const s = $('#t').value, cps = [...s], inv = (s.match(INV) || []).length, enc = new TextEncoder();
+  const g = 'Segmenter' in Intl ? [...new Intl.Segmenter().segment(s)].length : cps.length;
+  $('#sum').innerHTML = `${cps.length} code points · ${g} visible characters · ${enc.encode(s).length} bytes${inv ? ` · <b style="color:var(--o)">${inv} invisible</b>` : ''}`;
+  $('#tb').innerHTML = `<tr style="text-align:left;color:var(--muted);font-size:12px"><th style="padding:10px 16px">Char</th><th>Code point</th><th>UTF-8</th><th>Type</th><th>Name / HTML</th></tr>` + cps.slice(0, 500).map(c => { const n = c.codePointAt(0), h = n.toString(16).toUpperCase().padStart(4, '0'), bad = INV.test(c); INV.lastIndex = 0; return `<tr style="border-top:1px solid var(--line);${bad ? 'background:color-mix(in srgb,var(--o) 10%,transparent)' : ''}"><td style="padding:9px 16px;font-size:20px">${/\p{Z}|\p{C}/u.test(c) ? '<span class="muted" style="font-size:12px">␣</span>' : esc(c)}</td><td class="mono"><button data-c="U+${h}">U+${h}</button></td><td class="mono small">${[...enc.encode(c)].map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ')}</td><td class="small">${cat(c)}</td><td class="mono small">${NAMES[n] || `&amp;#${n};`}</td></tr>` }).join('');
+}
+$('#tb').onclick = e => { const b = e.target.closest('[data-c]'); if (b) copy(b.dataset.c) };
+$('#t').oninput = run; $('#clean').onclick = () => { $('#t').value = $('#t').value.replace(INV, ''); run() };
+UI.takeText(s => { $('#t').value = s; run() });
+run();
+})();
+</script>
+</body>
+</html>

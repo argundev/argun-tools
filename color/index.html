@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Color Converter & Contrast Checker · Argun Tools</title>
+<meta name="description" content="Convert colours between HEX, RGB, HSL, HWB, OKLCH and CMYK, generate tints and shades, pick colours from screen and check WCAG contrast.">
+<meta property="og:title" content="Color Converter & Contrast Checker · Argun Tools">
+<meta property="og:description" content="Convert colours between HEX, RGB, HSL, HWB, OKLCH and CMYK, generate tints and shades, pick colours from screen and check WCAG contrast.">
+<meta property="og:url" content="https://tools.argun.dev/color/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="color">
+<main class="tool"><div class="app">
+<div class="cols">
+  <div class="stack">
+    <div class="panel stack">
+      <div id="big" style="height:150px;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);display:grid;place-items:end start;padding:14px;font-family:var(--mono);font-weight:600;font-size:18px"></div>
+      <div class="row" style="flex-wrap:nowrap">
+        <input class="in" type="color" id="pick" style="width:56px;flex:none">
+        <input class="in mono grow" id="any" placeholder="#3355ff, rgb(…), hsl(…), oklch(…), tomato" style="font-size:15px">
+        <button class="btn icon" id="eye" title="Pick from screen" hidden></button>
+      </div>
+      <dl class="kv" id="kv"></dl>
+    </div>
+    <div class="panel"><h3>Tints & shades <span class="small muted" style="text-transform:none;letter-spacing:0">click to copy</span></h3><div id="scale" style="display:grid;grid-template-columns:repeat(11,1fr);border-radius:12px;overflow:hidden;height:64px"></div></div>
+  </div>
+  <div class="panel stack">
+    <h3 style="margin:0">Contrast checker</h3>
+    <div class="fields two">
+      <label class="f"><span>Text</span><div class="row" style="flex-wrap:nowrap"><input class="in" type="color" id="fgP" style="width:48px;flex:none"><input class="in mono" id="fg"></div></label>
+      <label class="f"><span>Background</span><div class="row" style="flex-wrap:nowrap"><input class="in" type="color" id="bgP" style="width:48px;flex:none"><input class="in mono" id="bg"></div></label>
+    </div>
+    <div id="demo" style="border-radius:16px;padding:22px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)"><div style="font-size:26px;font-weight:650;letter-spacing:-.03em">Large heading text</div><p style="font-size:15px;margin-top:6px">Body text at normal size should be easy to read for everyone, including people with low vision.</p></div>
+    <div class="row between"><div><span class="small muted">Contrast ratio</span><div class="mono" id="ratio" style="font-size:36px;font-weight:600;letter-spacing:-.03em"></div></div><button class="btn sm" id="swp">⇄ Swap</button></div>
+    <div id="wcag" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, icon, store } = UI;
+const ci = icon('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>');
+const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+function parse(s) {
+  if (!s || !CSS.supports('color', s)) return null;
+  cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = s; cx.fillRect(0, 0, 1, 1);
+  const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255];
+}
+const hex = ([r, g, b]) => '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+function hsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; let h = 0, s = 0; if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx == r ? ((g - b) / d) % 6 : mx == g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360 } return [h, s * 100, l * 100] }
+const lin = c => (c /= 255) <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+function oklch([r, g, b]) { r = lin(r); g = lin(g); b = lin(b); const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b); const L = .2104542553 * l + .793617785 * m - .0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .808675766 * s; let h = Math.atan2(B, A) * 180 / Math.PI; if (h < 0) h += 360; return [L * 100, Math.hypot(A, B), h] }
+function cmyk([r, g, b]) { r /= 255; g /= 255; b /= 255; const k = 1 - Math.max(r, g, b); return k == 1 ? [0, 0, 0, 100] : [(1 - r - k) / (1 - k), (1 - g - k) / (1 - k), (1 - b - k) / (1 - k), k].map(v => v * 100) }
+const lumi = c => .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]);
+const ratio = (a, b) => { const x = lumi(a), y = lumi(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05) };
+const f = (n, d = 0) => +n.toFixed(d);
+let cur;
+function set(c, from) {
+  cur = c; const [r, g, b] = c, h = hsl(c), o = oklch(c), k = cmyk(c), hx = hex(c);
+  store.set('color', hx);
+  if (from != 'any') $('#any').value = hx; if (from != 'pick') $('#pick').value = hx;
+  const dark = lumi(c) > .35; $('#big').style.background = hx; $('#big').style.color = dark ? '#111' : '#fff'; $('#big').textContent = hx.toUpperCase();
+  const rows = [['HEX', hx.toUpperCase()], ['RGB', `rgb(${r} ${g} ${b})`], ['HSL', `hsl(${f(h[0])} ${f(h[1])}% ${f(h[2])}%)`], ['OKLCH', `oklch(${f(o[0], 1)}% ${f(o[1], 3)} ${f(o[2], 1)})`], ['CMYK', `cmyk(${k.map(v => f(v) + '%').join(' ')})`], ['Tailwind-ish', `[${hx}]`], ['On white', ratio(c, [255, 255, 255]).toFixed(2) + ' : 1'], ['On black', ratio(c, [0, 0, 0]).toFixed(2) + ' : 1']];
+  $('#kv').innerHTML = rows.map(([a, v]) => `<dt>${a}</dt><dd>${v}</dd><button data-v="${v}" title="Copy">${ci}</button>`).join('');
+  const steps = [.9, .75, .6, .45, .3, .15, 0, -.2, -.4, -.6, -.8];
+  $('#scale').innerHTML = steps.map(s => { const m = c.slice(0, 3).map(v => s > 0 ? v + (255 - v) * s : v * (1 + s)), x = hex(m); return `<button data-v="${x}" title="${x}" style="background:${x};${s == 0 ? 'box-shadow:inset 0 0 0 2px ' + (dark ? '#111' : '#fff') : ''}"></button>` }).join('');
+}
+document.querySelector('.app').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) copy(b.dataset.v, b.dataset.v + ' copied') });
+$('#any').oninput = () => { const c = parse($('#any').value.trim()); if (c) set(c, 'any') };
+$('#pick').oninput = () => set(parse($('#pick').value), 'pick');
+if ('EyeDropper' in window) { $('#eye').hidden = false; $('#eye').innerHTML = icon('<path d="m19 5-1-1a2 2 0 0 0-3 0l-2 2-1-1-2 2 1 1-7 7v3h3l7-7 1 1 2-2-1-1 2-2a2 2 0 0 0 0-3z"/>'); $('#eye').onclick = async () => { try { const r = await new EyeDropper().open(); set(parse(r.sRGBHex)) } catch (e) {} } }
+// contrast
+function con() {
+  const a = parse($('#fg').value.trim()), b = parse($('#bg').value.trim()); if (!a || !b) return;
+  $('#fgP').value = hex(a); $('#bgP').value = hex(b);
+  $('#demo').style.color = hex(a); $('#demo').style.background = hex(b);
+  const r = ratio(a, b); $('#ratio').textContent = r.toFixed(2) + ' : 1';
+  $('#wcag').innerHTML = [['AA · normal text', 4.5], ['AA · large text', 3], ['AAA · normal text', 7], ['AAA · large text', 4.5]].map(([n, t]) => `<div class="out" style="font-family:var(--sans);min-height:0;display:flex;justify-content:space-between;align-items:center"><span>${n}</span><span class="badge ${r >= t ? 'g' : 'o'}">${r >= t ? 'Pass' : 'Fail'}</span></div>`).join('');
+}
+$('#fg').oninput = $('#bg').oninput = con;
+$('#fgP').oninput = () => { $('#fg').value = $('#fgP').value; con() };
+$('#bgP').oninput = () => { $('#bg').value = $('#bgP').value; con() };
+$('#swp').onclick = () => { [$('#fg').value, $('#bg').value] = [$('#bg').value, $('#fg').value]; con() };
+set(parse(store.get('color', '#d4ff3a')));
+$('#fg').value = '#0e0e0e'; $('#bg').value = '#f4f4f1'; con();
+})();
+</script>
+</body>
+</html>

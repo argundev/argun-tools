@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BMI Calculator · Argun Tools</title>
+<meta name="description" content="Calculate your body mass index (BMI) in metric or imperial units and see the healthy weight range for your height.">
+<meta property="og:title" content="BMI Calculator · Argun Tools">
+<meta property="og:description" content="Calculate your body mass index (BMI) in metric or imperial units and see the healthy weight range for your height.">
+<meta property="og:url" content="https://tools.argun.dev/bmi/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="bmi">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+UI.calc({
+  fields: [{ k: 'u', l: 'Units', t: 'seg', o: [['m', 'Metric (cm, kg)'], ['i', 'Imperial (ft, lb)']] }, { k: 'h', l: 'Height (cm or inches)', v: '175', h: 1 }, { k: 'w', l: 'Weight (kg or lb)', v: '72', h: 1 }],
+  run(v, { num, nf }) {
+    let h = num(v.h), w = num(v.w); if (v.u == 'i') { h *= 2.54; w *= .45359237 }
+    const m = h / 100, b = w / (m * m), lo = 18.5 * m * m, hi = 24.9 * m * m;
+    const [lab, col] = b < 18.5 ? ['Underweight', 'var(--b)'] : b < 25 ? ['Healthy weight', 'var(--g)'] : b < 30 ? ['Overweight', 'var(--y)'] : ['Obesity', 'var(--o)'];
+    const pos = Math.min(100, Math.max(0, (b - 15) / 25 * 100));
+    const u = v.u == 'i' ? ' lb' : ' kg', cv = x => v.u == 'i' ? x / .45359237 : x;
+    return { stats: [['BMI', nf(b, 1), 1], ['Category', lab], ['Healthy range', nf(cv(lo), 1) + '–' + nf(cv(hi), 1) + u]],
+      html: `<div class="panel"><div style="position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--b) 0 14%,var(--g) 14% 40%,var(--y) 40% 60%,var(--o) 60%)"><span style="position:absolute;left:${pos}%;top:-5px;width:4px;height:22px;border-radius:2px;background:var(--fg);transform:translateX(-50%);box-shadow:0 0 0 2px var(--card)"></span></div><div class="row between small muted" style="margin-top:8px"><span>15</span><span>18.5</span><span>25</span><span>30</span><span>40</span></div><p class="small" style="margin-top:10px;color:${col}">● ${lab}</p></div>`,
+      note: 'BMI is a rough screening measure and does not account for muscle, age or body shape. Talk to a doctor about your health.' };
+  }
+});
+</script>
+</body>
+</html>

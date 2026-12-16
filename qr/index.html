@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>QR Code Generator · Argun Tools</title>
+<meta name="description" content="Free QR code generator for links, text, Wi-Fi, email, phone and contacts. Custom colours, rounded dots and logo. Download PNG or SVG.">
+<meta property="og:title" content="QR Code Generator · Argun Tools">
+<meta property="og:description" content="Free QR code generator for links, text, Wi-Fi, email, phone and contacts. Custom colours, rounded dots and logo. Download PNG or SVG.">
+<meta property="og:url" content="https://tools.argun.dev/qr/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="qr">
+<main class="tool"><div class="app">
+<div class="cols side-l">
+  <div class="stack">
+    <div class="panel">
+      <div class="seg full" id="type" data-v="url"><button data-v="url">Link</button><button data-v="text">Text</button><button data-v="wifi">Wi-Fi</button><button data-v="email">Email</button><button data-v="tel">Phone</button><button data-v="vcard">Contact</button></div>
+      <div class="fields" id="form" style="margin-top:14px"></div>
+    </div>
+    <div class="panel">
+      <h3>Style</h3>
+      <div class="fields">
+        <div class="fields two">
+          <label class="f"><span>Colour</span><input class="in" type="color" id="fg" value="#0e0e0e"></label>
+          <label class="f"><span>Background</span><input class="in" type="color" id="bg" value="#ffffff"></label>
+        </div>
+        <div class="f"><span>Dots</span><div class="seg full" id="dots" data-v="square"><button data-v="square">Square</button><button data-v="rounded">Rounded</button><button data-v="dots">Dots</button></div></div>
+        <div class="f"><span>Error correction</span><div class="seg full" id="ecc" data-v="M"><button data-v="L">Low</button><button data-v="M">Medium</button><button data-v="Q">High</button><button data-v="H">Max</button></div></div>
+        <label class="f"><span>Margin <b id="mv">2</b></span><input type="range" id="margin" min="0" max="6" value="2"></label>
+        <div class="row between">
+          <label class="check"><input type="checkbox" id="trans">Transparent background</label>
+        </div>
+        <div class="row">
+          <button class="btn sm" id="logoBtn">Add logo</button><button class="btn sm" id="logoClear" hidden>Remove logo</button>
+          <input type="file" id="logo" accept="image/*" hidden>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel" style="position:sticky;top:14px">
+    <div class="view checker" style="border-radius:16px;min-height:0;aspect-ratio:1;padding:20px"><canvas id="cv" width="1024" height="1024" style="width:100%;height:auto;border-radius:6px"></canvas></div>
+    <p class="note" id="info" style="margin-top:10px;text-align:center"></p>
+    <div class="row" style="margin-top:12px">
+      <label class="f grow"><span>PNG size</span><select class="in" id="size"><option>512</option><option selected>1024</option><option>2048</option></select></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn pri grow" id="png">Download PNG</button><button class="btn grow" id="svg">SVG</button><button class="btn icon" id="cp" title="Copy image"></button>
+    </div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script><script src="../assets/vendor/qrcode.js"></script>
+<script>
+(() => {
+const { $, esc, download, toBlob, toast, icon, store, loadImage } = UI;
+qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+$('#cp').innerHTML = icon('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>');
+const forms = {
+  url: [['url', 'Website', 'https://argun.dev', 'url']],
+  text: [['text', 'Text', 'Anything you like', 'area']],
+  wifi: [['ssid', 'Network name', 'Home Wi-Fi'], ['pass', 'Password', '', 'text'], ['enc', 'Security', 'WPA', 'sel:WPA,WEP,nopass'], ['hidden', 'Hidden network', '', 'check']],
+  email: [['to', 'Email', 'hello@argun.dev', 'email'], ['sub', 'Subject', ''], ['body', 'Message', '', 'area']],
+  tel: [['tel', 'Phone number', '+90 555 000 00 00', 'tel'], ['mode', 'Action', 'Call', 'sel:Call,SMS,WhatsApp'], ['msg', 'Message (SMS / WhatsApp)', '']],
+  vcard: [['first', 'First name', ''], ['last', 'Last name', ''], ['phone', 'Phone', '', 'tel'], ['mail', 'Email', '', 'email'], ['org', 'Company', ''], ['title', 'Job title', ''], ['web', 'Website', '', 'url']]
+};
+const vals = store.get('qr', {});
+const type = UI.seg($('#type'), () => { draw(); render() });
+UI.seg($('#dots'), render); const ecc = UI.seg($('#ecc'), render);
+function draw() {
+  const t = type.get();
+  $('#form').innerHTML = forms[t].map(([k, l, p, kind = 'text']) => {
+    const v = esc(vals[t + k] ?? '');
+    if (kind == 'area') return `<label class="f"><span>${l}</span><textarea class="in" data-k="${k}" rows="4" style="min-height:100px" placeholder="${esc(p)}">${v}</textarea></label>`;
+    if (kind == 'check') return `<label class="check"><input type="checkbox" data-k="${k}" ${vals[t + k] ? 'checked' : ''}>${l}</label>`;
+    if (kind.startsWith('sel:')) return `<label class="f"><span>${l}</span><select class="in" data-k="${k}">${kind.slice(4).split(',').map(o => `<option ${vals[t + k] == o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`;
+    return `<label class="f"><span>${l}</span><input class="in" data-k="${k}" type="${kind}" placeholder="${esc(p)}" value="${v}"></label>`;
+  }).join('');
+  if (t == 'url' && !vals.urlurl) $('[data-k=url]').value = 'https://';
+}
+$('#form').addEventListener('input', e => { const el = e.target; vals[type.get() + el.dataset.k] = el.type == 'checkbox' ? el.checked : el.value; store.set('qr', vals); render() });
+const g = k => { const el = $(`[data-k=${k}]`); return el ? (el.type == 'checkbox' ? el.checked : el.value.trim()) : '' };
+const wesc = s => s.replace(/([\\;,:"])/g, '\\$1');
+function payload() {
+  switch (type.get()) {
+    case 'url': return g('url') == 'https://' ? '' : g('url');
+    case 'text': return g('text');
+    case 'wifi': return g('ssid') ? `WIFI:T:${g('enc')};S:${wesc(g('ssid'))};${g('enc') != 'nopass' ? `P:${wesc(g('pass'))};` : ''}${g('hidden') ? 'H:true;' : ''};` : '';
+    case 'email': { const q = [g('sub') && 'subject=' + encodeURIComponent(g('sub')), g('body') && 'body=' + encodeURIComponent(g('body'))].filter(Boolean).join('&'); return g('to') ? `mailto:${g('to')}${q ? '?' + q : ''}` : '' }
+    case 'tel': { const n = g('tel').replace(/[^\d+]/g, ''); if (!n) return ''; const m = g('mode'); return m == 'SMS' ? `SMSTO:${n}:${g('msg')}` : m == 'WhatsApp' ? `https://wa.me/${n.replace('+', '')}${g('msg') ? '?text=' + encodeURIComponent(g('msg')) : ''}` : `tel:${n}` }
+    case 'vcard': { if (!g('first') && !g('last') && !g('phone')) return ''; return ['BEGIN:VCARD', 'VERSION:3.0', `N:${g('last')};${g('first')};;;`, `FN:${(g('first') + ' ' + g('last')).trim()}`, g('org') && 'ORG:' + g('org'), g('title') && 'TITLE:' + g('title'), g('phone') && 'TEL;TYPE=CELL:' + g('phone'), g('mail') && 'EMAIL:' + g('mail'), g('web') && 'URL:' + g('web'), 'END:VCARD'].filter(Boolean).join('\n') }
+  }
+}
+let logo = null, qr = null;
+$('#logoBtn').onclick = () => $('#logo').click();
+$('#logo').onchange = async () => { const f = $('#logo').files[0]; if (!f) return; logo = await loadImage(f); $('#logoClear').hidden = false; ecc.set('H'); render() };
+$('#logoClear').onclick = () => { logo = null; $('#logoClear').hidden = true; render() };
+['fg', 'bg', 'trans', 'margin'].forEach(id => $('#' + id).addEventListener('input', render));
+
+function make() {
+  const data = payload() || 'https://tools.argun.dev';
+  const q = qrcode(0, $('#ecc').dataset.v); q.addData(data); q.make(); return q;
+}
+const finder = (r, c, n) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+function paint(ctx, S) {
+  const n = qr.getModuleCount(), m = +$('#margin').value, cell = S / (n + m * 2), o = m * cell, fg = $('#fg').value, style = $('#dots').dataset.v;
+  ctx.clearRect(0, 0, S, S);
+  if (!$('#trans').checked) { ctx.fillStyle = $('#bg').value; ctx.fillRect(0, 0, S, S) }
+  ctx.fillStyle = fg;
+  const lc = logo ? Math.ceil(n * .22) : 0, l0 = Math.floor((n - lc) / 2);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (!qr.isDark(r, c) || finder(r, c, n)) continue;
+    if (logo && r >= l0 - 1 && r <= l0 + lc && c >= l0 - 1 && c <= l0 + lc) continue;
+    const x = o + c * cell, y = o + r * cell;
+    if (style == 'dots') { ctx.beginPath(); ctx.arc(x + cell / 2, y + cell / 2, cell * .42, 0, 7); ctx.fill() }
+    else if (style == 'rounded') { ctx.beginPath(); ctx.roundRect(x + cell * .05, y + cell * .05, cell * .9, cell * .9, cell * .32); ctx.fill() }
+    else ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(cell), Math.ceil(cell));
+  }
+  // finder patterns
+  const rad = style == 'square' ? 0 : 1;
+  [[0, 0], [0, n - 7], [n - 7, 0]].forEach(([r, c]) => {
+    const x = o + c * cell, y = o + r * cell;
+    ctx.beginPath(); ctx.roundRect(x, y, cell * 7, cell * 7, rad * cell * 2); ctx.roundRect(x + cell, y + cell, cell * 5, cell * 5, rad * cell * 1.3); ctx.fill('evenodd');
+    ctx.beginPath(); ctx.roundRect(x + cell * 2, y + cell * 2, cell * 3, cell * 3, rad * cell); ctx.fill();
+  });
+  if (logo) {
+    const s = lc * cell, x = o + l0 * cell, y = o + l0 * cell, ar = logo.width / logo.height;
+    const w = ar > 1 ? s : s * ar, h = ar > 1 ? s / ar : s;
+    ctx.drawImage(logo, x + (s - w) / 2, y + (s - h) / 2, w, h);
+  }
+}
+function render() {
+  try { qr = make() } catch (e) { $('#info').textContent = 'Too much data for a QR code — shorten the content.'; return }
+  $('#mv').textContent = $('#margin').value;
+  paint($('#cv').getContext('2d'), 1024);
+  const p = payload();
+  $('#info').innerHTML = p ? `${qr.getModuleCount()}×${qr.getModuleCount()} modules · ${new TextEncoder().encode(p).length} bytes` : 'Fill in the form — preview shows a sample.';
+}
+function svg() {
+  const n = qr.getModuleCount(), m = +$('#margin').value, N = n + m * 2, fg = $('#fg').value, style = $('#dots').dataset.v;
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (!qr.isDark(r, c) || finder(r, c, n)) continue;
+    const x = c + m, y = r + m;
+    d += style == 'dots' ? `M${x + .08} ${y + .5}a.42 .42 0 1 0 .84 0a.42 .42 0 1 0-.84 0` : `M${x} ${y}h1v1h-1z`;
+  }
+  const f = [[0, 0], [0, n - 7], [n - 7, 0]].map(([r, c]) => { const x = c + m, y = r + m; return `<path fill-rule="evenodd" d="M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5z"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>` }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N} ${N}" ${style == 'dots' ? '' : 'shape-rendering="crispEdges"'}>${$('#trans').checked ? '' : `<rect width="${N}" height="${N}" fill="${$('#bg').value}"/>`}<g fill="${fg}"><path d="${d}"/>${f}</g></svg>`;
+}
+const name = () => 'qr-' + type.get();
+async function pngBlob() { const S = +$('#size').value, c = UI.canvas(S, S); paint(c.getContext('2d'), S); return toBlob(c) }
+$('#png').onclick = async () => download(await pngBlob(), name() + '.png');
+$('#svg').onclick = () => { if (logo) toast('Logo is only included in PNG'); download(new Blob([svg()], { type: 'image/svg+xml' }), name() + '.svg') };
+$('#cp').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob() })]); toast('Image copied') } catch (e) { toast('Copy not supported — use Download') } };
+draw(); render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Add Watermark to Photos · Argun Tools</title>
+<meta name="description" content="Add a text or logo watermark to one or many photos. Choose position, size, opacity or a repeating pattern. Download as ZIP.">
+<meta property="og:title" content="Add Watermark to Photos · Argun Tools">
+<meta property="og:description" content="Add a text or logo watermark to one or many photos. Choose position, size, opacity or a repeating pattern. Download as ZIP.">
+<meta property="og:url" content="https://tools.argun.dev/watermark/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="watermark">
+<main class="tool"><div class="app">
+<div class="cols side">
+  <div class="stack">
+    <div id="drop"></div>
+    <div class="view checker" id="view" hidden style="padding:14px"><canvas id="cv" style="max-height:62vh"></canvas></div>
+    <div class="row" id="thumbs" style="gap:6px"></div>
+  </div>
+  <div class="panel stack" style="position:sticky;top:14px">
+    <div class="seg full" id="kind" data-v="text"><button data-v="text">Text</button><button data-v="logo">Logo</button></div>
+    <label class="f" id="tF"><span>Text</span><input class="in" id="txt" value="© argun.dev"></label>
+    <div id="lF" hidden><button class="btn sm wide" id="lb">Choose logo image</button><input type="file" id="lf" accept="image/*" hidden></div>
+    <div class="f"><span>Position</span><div id="pos" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:120px"></div></div>
+    <label class="check"><input type="checkbox" id="tile">Repeat across the image</label>
+    <label class="f"><span>Size <b id="zv"></b></span><input type="range" id="z" min="2" max="40" value="6"></label>
+    <label class="f"><span>Opacity <b id="ov"></b></span><input type="range" id="o" min="5" max="100" value="60"></label>
+    <label class="f"><span>Rotation <b id="rv"></b></span><input type="range" id="r" min="-90" max="90" value="0"></label>
+    <div class="fields two"><label class="f"><span>Colour</span><input class="in" type="color" id="col" value="#ffffff"></label><label class="check" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="sh" checked>Shadow</label></div>
+    <button class="btn pri wide" id="dl" disabled>Download</button>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script><script src="../assets/zip.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, seg, loadImage, canvas, toBlob, download, base, toast } = UI;
+let imgs = [], cur = 0, logo = null, pos = 8;
+const kind = seg($('#kind'), k => { $('#tF').hidden = k != 'text'; $('#lF').hidden = k != 'logo'; draw() });
+$('#pos').innerHTML = Array.from({ length: 9 }, (_, i) => `<button data-p="${i}" style="aspect-ratio:1;border-radius:6px;border:1px solid var(--line)"></button>`).join('');
+const mark = () => $('#pos').querySelectorAll('button').forEach(b => b.style.background = +b.dataset.p == pos ? 'var(--fg)' : 'var(--soft)');
+$('#pos').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { pos = +b.dataset.p; mark(); draw() } };
+$('#lb').onclick = () => $('#lf').click(); $('#lf').onchange = async () => { logo = await loadImage($('#lf').files[0]); draw() };
+UI.drop($('#drop'), { accept: 'image/*', multiple: true, mini: true, title: 'Add photos', hint: 'One or many', async onFiles(fs) {
+  for (const f of fs) try { imgs.push({ im: await loadImage(f), name: base(f.name), type: f.type == 'image/png' ? 'image/png' : 'image/jpeg' }) } catch (e) {}
+  $('#view').hidden = !imgs.length; $('#dl').disabled = !imgs.length; $('#dl').textContent = UI.t(imgs.length > 1 ? 'Download all (.zip)' : 'Download');
+  $('#thumbs').innerHTML = imgs.map((o, i) => `<img data-i="${i}" src="${o.im.src}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;cursor:pointer;border:2px solid ${i == cur ? 'var(--fg)' : 'transparent'}">`).join('');
+  draw();
+}});
+$('#thumbs').onclick = e => { const t = e.target.closest('[data-i]'); if (t) { cur = +t.dataset.i; $('#thumbs').querySelectorAll('img').forEach((m, i) => m.style.borderColor = i == cur ? 'var(--fg)' : 'transparent'); draw() } };
+document.querySelector('.app').addEventListener('input', e => { if (e.target.type == 'range' || e.target.type == 'checkbox' || e.target.id == 'txt' || e.target.id == 'col') draw() });
+function paint(ctx, W, H) {
+  const sz = Math.max(W, H) * +$('#z').value / 100, a = +$('#o').value / 100, rot = +$('#r').value * Math.PI / 180, isT = kind.get() == 'text';
+  if (!isT && !logo) return;
+  const lw = isT ? 0 : sz * 2, lh = isT ? 0 : sz * 2 * logo.naturalHeight / logo.naturalWidth;
+  ctx.font = `700 ${sz}px Geist, system-ui, sans-serif`; const tw = isT ? ctx.measureText($('#txt').value).width : lw, th = isT ? sz : lh;
+  const one = (cx, cy) => { ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.globalAlpha = a; if ($('#sh').checked) { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = sz * .15 }
+    if (isT) { ctx.fillStyle = $('#col').value; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText($('#txt').value, 0, 0) } else ctx.drawImage(logo, -lw / 2, -lh / 2, lw, lh); ctx.restore() };
+  if ($('#tile').checked) { const sx = tw + sz * 3, sy = th + sz * 3; for (let y = -sy; y < H + sy; y += sy) for (let x = -sx, k = 0; x < W + sx; x += sx, k++) one(x + ((y / sy) % 2 ? sx / 2 : 0), y) }
+  else { const m = sz * .9, c = pos % 3, r = Math.floor(pos / 3); one(c == 0 ? m + tw / 2 : c == 1 ? W / 2 : W - m - tw / 2, r == 0 ? m + th / 2 : r == 1 ? H / 2 : H - m - th / 2) }
+}
+function render(o) { const c = canvas(o.im.naturalWidth, o.im.naturalHeight), z = c.getContext('2d'); z.drawImage(o.im, 0, 0); paint(z, c.width, c.height); return c }
+function draw() { $('#zv').textContent = $('#z').value; $('#ov').textContent = $('#o').value + '%'; $('#rv').textContent = $('#r').value + '°'; mark(); if (!imgs.length) return; const c = render(imgs[cur]), cv = $('#cv'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0) }
+$('#dl').onclick = async () => { const out = []; for (const o of imgs) out.push({ name: o.name + '-wm.' + (o.type == 'image/png' ? 'png' : 'jpg'), data: await toBlob(render(o), o.type, .92) }); if (out.length == 1) download(out[0].data, out[0].name); else download(await zip(out), 'watermarked.zip') };
+draw();
+})();
+</script>
+</body>
+</html>

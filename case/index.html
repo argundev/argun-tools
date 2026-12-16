@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Case Converter · Argun Tools</title>
+<meta name="description" content="Convert text to UPPERCASE, lowercase, Title Case, Sentence case, camelCase, snake_case, kebab-case, URL slugs and more — with correct Turkish İ/ı handling.">
+<meta property="og:title" content="Case Converter · Argun Tools">
+<meta property="og:description" content="Convert text to UPPERCASE, lowercase, Title Case, Sentence case, camelCase, snake_case, kebab-case, URL slugs and more — with correct Turkish İ/ı handling.">
+<meta property="og:url" content="https://tools.argun.dev/case/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="case">
+<main class="tool"><div class="app">
+<div class="cols">
+  <div class="panel stack" style="gap:8px">
+    <textarea class="in" id="t" style="min-height:300px;border:0;background:none;padding:4px;font-size:16px" placeholder="Paste or type text…">Hello world, this is İstanbul</textarea>
+    <div class="row between"><label class="check small"><input type="checkbox" id="tr">Turkish letter rules (i ↔ İ, ı ↔ I)</label><button class="btn sm" id="clr">Clear</button></div>
+  </div>
+  <div class="panel flush"><div id="out"></div></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, esc, icon } = UI;
+const t = $('#t');
+$('#tr').checked = /^tr/.test(navigator.language);
+UI.takeText(s => { t.value = s; up() });
+const TRMAP = { ç: 'c', ğ: 'g', ı: 'i', İ: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'c', Ğ: 'g', Ö: 'o', Ş: 's', Ü: 'u', ß: 'ss', æ: 'ae', ø: 'o', å: 'a', œ: 'oe' };
+const ascii = s => s.replace(/[çğıİöşüÇĞÖŞÜßæøåœ]/g, c => TRMAP[c]).normalize('NFKD').replace(/[̀-ͯ]/g, '');
+function conv(s) {
+  const loc = $('#tr').checked ? 'tr' : undefined, up = x => x.toLocaleUpperCase(loc), lo = x => x.toLocaleLowerCase(loc);
+  const parts = ascii(s).replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const partsU = s.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const cap = w => up(w.charAt(0)) + lo(w.slice(1));
+  const small = new Set(['a', 'an', 'the', 'and', 'or', 'but', 'of', 'in', 'on', 'at', 'to', 'for', 'by', 've', 'ile']);
+  return [
+    ['UPPERCASE', up(s)],
+    ['lowercase', lo(s)],
+    ['Title Case', s.replace(/\S+/g, (w, i) => i && small.has(lo(w)) ? lo(w) : cap(w))],
+    ['Sentence case', lo(s).replace(/(^\s*|[.!?]\s+)(\p{L})/gu, (m, a, b) => a + up(b))],
+    ['camelCase', partsU.map((w, i) => i ? cap(w) : lo(w)).join('')],
+    ['PascalCase', partsU.map(cap).join('')],
+    ['snake_case', partsU.map(lo).join('_')],
+    ['kebab-case', partsU.map(lo).join('-')],
+    ['CONSTANT_CASE', partsU.map(up).join('_')],
+    ['dot.case', partsU.map(lo).join('.')],
+    ['url-slug', parts.map(w => w.toLowerCase()).join('-')],
+    ['aLtErNaTiNg', [...s].map((c, i) => i % 2 ? up(c) : lo(c)).join('')],
+    ['InVeRsE', [...s].map(c => c == up(c) ? lo(c) : up(c)).join('')],
+  ];
+}
+const ci = icon('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>');
+function up() { $('#out').innerHTML = conv(t.value).map(([n, v], i) => `<button data-i="${i}" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 16px;border-bottom:1px solid var(--line)"><span class="grow"><span class="small muted" style="display:block">${n}</span><span class="mono" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v) || '&nbsp;'}</span></span><span class="muted">${ci}</span></button>`).join('') }
+$('#out').onclick = e => { const b = e.target.closest('[data-i]'); if (b) copy(conv(t.value)[+b.dataset.i][1]) };
+t.oninput = up; $('#tr').onchange = up;
+$('#clr').onclick = () => { t.value = ''; up(); t.focus() };
+up();
+})();
+</script>
+</body>
+</html>

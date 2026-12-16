@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Encrypt & Decrypt Text · Argun Tools</title>
+<meta name="description" content="Encrypt a message with a password using AES-256-GCM and decrypt it again. Everything happens in your browser.">
+<meta property="og:title" content="Encrypt & Decrypt Text · Argun Tools">
+<meta property="og:description" content="Encrypt a message with a password using AES-256-GCM and decrypt it again. Everything happens in your browser.">
+<meta property="og:url" content="https://tools.argun.dev/encrypt/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="encrypt">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = u => btoa(String.fromCharCode(...u)), unb = s => Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0));
+async function key(pw, salt) { const k = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']) }
+let last = '', lastOut = '';
+const c = UI.calc({
+  fields: [{ k: 'm', l: 'Mode', t: 'seg', o: [['e', 'Encrypt'], ['d', 'Decrypt']] }, { k: 'p', l: 'Password', t: 'text', v: '', ph: 'Choose a strong password' }, { k: 't', l: 'Message', t: 'area', rows: 180, v: '' , ph: 'Type a secret message, or paste an encrypted one to decrypt' }],
+  save: false, mono: true,
+  run(v) {
+    const sig = JSON.stringify(v); if (sig != last) { last = sig; work(v) }
+    return { text: lastOut, note: 'AES-256-GCM with a PBKDF2 key (250,000 rounds). Without the password the message cannot be recovered — not even by us.' };
+  }
+});
+async function work(v) {
+  let out = '';
+  if (v.p && v.t) try {
+    if (v.m == 'e') { const s = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(v.p, s), te.encode(v.t))); const all = new Uint8Array(28 + ct.length); all.set(s); all.set(iv, 16); all.set(ct, 28); out = b64(all) }
+    else { const all = unb(v.t), s = all.slice(0, 16), iv = all.slice(16, 28); out = td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await key(v.p, s), all.slice(28))) }
+  } catch (e) { out = '⚠ ' + UI.t('Wrong password or damaged message.') }
+  lastOut = out; setTimeout(() => c && c.go());
+}
+})();
+</script>
+</body>
+</html>

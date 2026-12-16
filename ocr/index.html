@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Image to Text (OCR) · Argun Tools</title>
+<meta name="description" content="Extract text from images, screenshots and scanned documents in 12+ languages. Free OCR that runs in your browser.">
+<meta property="og:title" content="Image to Text (OCR) · Argun Tools">
+<meta property="og:description" content="Extract text from images, screenshots and scanned documents in 12+ languages. Free OCR that runs in your browser.">
+<meta property="og:url" content="https://tools.argun.dev/ocr/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="ocr">
+<main class="tool"><div class="app">
+<div class="cols">
+  <div class="stack">
+    <div class="panel row">
+      <label class="f grow"><span>Language</span><select class="in" id="lang">
+        <option value="eng">English</option><option value="tur">Turkish</option><option value="deu">German</option><option value="fra">French</option><option value="spa">Spanish</option><option value="ita">Italian</option><option value="por">Portuguese</option><option value="nld">Dutch</option><option value="rus">Russian</option><option value="ara">Arabic</option><option value="chi_sim">Chinese (Simplified)</option><option value="jpn">Japanese</option><option value="kor">Korean</option>
+      </select></label>
+      <label class="check" style="margin-top:22px"><input type="checkbox" id="plus" checked>+ English</label>
+    </div>
+    <div id="drop"></div>
+    <div class="view checker" id="view" hidden style="padding:14px;min-height:0"><img id="img" alt="" style="border-radius:10px;max-height:50vh"><div class="overlay" id="busy" hidden><div class="spinner"></div><b id="msg" style="color:var(--fg)">Reading…</b><div class="progress" style="width:200px"><i id="bar"></i></div></div></div>
+  </div>
+  <div class="panel stack">
+    <h3 style="margin:0">Text <span id="conf"></span></h3>
+    <textarea class="in" id="out" style="min-height:360px" placeholder="Recognised text appears here. You can edit it before copying."></textarea>
+    <div class="row"><button class="btn pri" id="cp">Copy text</button><button class="btn" id="dl">Download .txt</button><button class="btn" id="lines">Join lines</button></div>
+    <p class="note">Powered by the open-source Tesseract engine. The engine and language data (a few MB) are downloaded from jsDelivr the first time; your image is processed on your device.</p>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, download, loadImage, toast, store } = UI;
+let worker, wl, last;
+$('#lang').value = store.get('ocr-lang', /^tr/.test(navigator.language) ? 'tur' : 'eng');
+$('#lang').onchange = () => { store.set('ocr-lang', $('#lang').value); if (last) run([last]) };
+$('#plus').onchange = () => last && run([last]);
+UI.drop($('#drop'), { accept: 'image/*', mini: true, title: 'Drop an image with text', hint: 'Screenshot, photo, scan · paste with ⌘V', camera: true, onFiles: run });
+async function run([f]) {
+  last = f;
+  try { $('#img').src = (await loadImage(f)).src } catch (e) { return toast(e.message) }
+  $('#view').hidden = false; $('#busy').hidden = false; $('#bar').style.width = '0';
+  const l = $('#lang').value, lang = $('#plus').checked && l != 'eng' ? l + '+eng' : l;
+  try {
+    await UI.load('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    if (!worker || wl != lang) {
+      if (worker) await worker.terminate();
+      $('#msg').textContent = 'Loading language data…';
+      worker = await Tesseract.createWorker(lang, 1, { logger: m => { if (m.status == 'recognizing text') { $('#msg').textContent = 'Reading text…'; $('#bar').style.width = m.progress * 100 + '%' } else if (m.progress) $('#bar').style.width = m.progress * 100 + '%' } });
+      wl = lang;
+    }
+    $('#msg').textContent = 'Reading text…';
+    const { data } = await worker.recognize(f);
+    $('#out').value = data.text.trim();
+    $('#conf').innerHTML = data.text.trim() ? `<span class="badge ${data.confidence > 70 ? 'g' : 'o'}">${Math.round(data.confidence)}% confidence</span>` : '<span class="badge o">no text found</span>';
+  } catch (e) { console.error(e); toast('OCR failed — check your connection and try again') }
+  $('#busy').hidden = true;
+}
+$('#cp').onclick = () => copy($('#out').value);
+$('#dl').onclick = () => download(new Blob([$('#out').value], { type: 'text/plain' }), 'text.txt');
+$('#lines').onclick = () => { $('#out').value = $('#out').value.replace(/-\n(\w)/g, '$1').replace(/([^\n])\n(?!\n)/g, '$1 ').replace(/ {2,}/g, ' ') };
+})();
+</script>
+</body>
+</html>

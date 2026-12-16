@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Photo Collage Maker · Argun Tools</title>
+<meta name="description" content="Combine several photos into one neat grid collage with spacing, rounded corners and a background colour.">
+<meta property="og:title" content="Photo Collage Maker · Argun Tools">
+<meta property="og:description" content="Combine several photos into one neat grid collage with spacing, rounded corners and a background colour.">
+<meta property="og:url" content="https://tools.argun.dev/collage/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="collage">
+<main class="tool"><div class="app">
+<div class="cols side">
+  <div class="stack"><div id="drop"></div><div class="view checker" id="view" hidden style="padding:14px"><canvas id="cv" style="max-height:66vh"></canvas></div></div>
+  <div class="panel stack">
+    <label class="f"><span>Columns <b id="cv2"></b></span><input type="range" id="cols" min="1" max="5" value="2"></label>
+    <div class="f"><span>Cell shape</span><div class="seg full" id="sh" data-v="1"><button data-v="1">Square</button><button data-v="0.8">Portrait</button><button data-v="1.5">Landscape</button></div></div>
+    <label class="f"><span>Spacing <b id="gv"></b></span><input type="range" id="gap" min="0" max="60" value="16"></label>
+    <label class="f"><span>Corners <b id="rv"></b></span><input type="range" id="rad" min="0" max="80" value="12"></label>
+    <label class="f"><span>Background</span><input class="in" type="color" id="bg" value="#ffffff"></label>
+    <label class="f"><span>Width (px)</span><select class="in" id="w"><option>1080</option><option selected>2048</option><option>3000</option></select></label>
+    <div class="row"><button class="btn sm" id="shuf">Shuffle</button><button class="btn sm" id="clr">Clear</button></div>
+    <button class="btn pri wide" id="dl" disabled>Download JPG</button>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, seg, loadImage, canvas, toBlob, download } = UI;
+let ims = [];
+const sh = seg($('#sh'), draw);
+UI.drop($('#drop'), { accept: 'image/*', multiple: true, mini: true, title: 'Add photos', hint: '2 to 20 images', async onFiles(fs) { for (const f of fs) try { ims.push(await loadImage(f)) } catch (e) {} if (ims.length > 3 && +$('#cols').value < 3 && ims.length > 4) $('#cols').value = 3; $('#view').hidden = !ims.length; $('#dl').disabled = !ims.length; draw() } });
+document.querySelector('.app').addEventListener('input', draw);
+$('#shuf').onclick = () => { ims.sort(() => Math.random() - .5); draw() }; $('#clr').onclick = () => { ims = []; $('#view').hidden = true; $('#dl').disabled = true };
+function render(W) {
+  const C = +$('#cols').value, R = Math.ceil(ims.length / C), g = +$('#gap').value * W / 1080, ar = +sh.get(), cw = (W - g * (C + 1)) / C, ch = cw / ar;
+  const c = canvas(W, Math.round(R * ch + g * (R + 1))), x = c.getContext('2d'); x.fillStyle = $('#bg').value; x.fillRect(0, 0, c.width, c.height);
+  ims.forEach((im, i) => { const cx = g + (i % C) * (cw + g), cy = g + Math.floor(i / C) * (ch + g), s = Math.max(cw / im.naturalWidth, ch / im.naturalHeight), sw = cw / s, shh = ch / s;
+    x.save(); x.beginPath(); x.roundRect(cx, cy, cw, ch, +$('#rad').value * W / 1080); x.clip(); x.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - shh) / 2, sw, shh, cx, cy, cw, ch); x.restore() });
+  return c;
+}
+function draw() { $('#cv2').textContent = $('#cols').value; $('#gv').textContent = $('#gap').value; $('#rv').textContent = $('#rad').value; if (!ims.length) return; const c = render(1080), cv = $('#cv'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0) }
+$('#dl').onclick = async () => download(await toBlob(render(+$('#w').value), 'image/jpeg', .92), 'collage.jpg');
+})();
+</script>
+</body>
+</html>

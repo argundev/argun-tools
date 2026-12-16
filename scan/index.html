@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Document Scanner · Argun Tools</title>
+<meta name="description" content="Turn a phone photo of a document, receipt or whiteboard into a flat, clean scan. Crop corners, fix perspective, enhance and export as PDF or image.">
+<meta property="og:title" content="Document Scanner · Argun Tools">
+<meta property="og:description" content="Turn a phone photo of a document, receipt or whiteboard into a flat, clean scan. Crop corners, fix perspective, enhance and export as PDF or image.">
+<meta property="og:url" content="https://tools.argun.dev/scan/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="scan">
+<main class="tool"><div class="app">
+<div id="drop"></div>
+<div id="work" hidden>
+  <div class="cols side">
+    <div class="stack">
+      <div class="view checker" style="padding:14px;touch-action:none" id="view">
+        <canvas id="ed" style="max-height:72vh;touch-action:none;cursor:crosshair"></canvas>
+        <canvas id="res" hidden style="max-height:72vh;box-shadow:0 20px 40px -24px rgba(0,0,0,.5)"></canvas>
+      </div>
+      <p class="note" id="tip" style="text-align:center">Drag the four corners onto the edges of the page, then press <b>Scan</b>.</p>
+    </div>
+    <div class="stack">
+      <div class="panel" id="p1">
+        <h3>1 · Corners</h3>
+        <div class="row"><button class="btn sm" id="auto">Auto detect</button><button class="btn sm" id="full">Whole image</button><button class="btn sm icon" id="rot" title="Rotate"></button></div>
+        <button class="btn pri wide" id="go" style="margin-top:14px">Scan</button>
+      </div>
+      <div class="panel" id="p2" hidden>
+        <h3>2 · Look</h3>
+        <div class="seg full" id="flt" data-v="magic"><button data-v="orig">Original</button><button data-v="magic">Magic</button><button data-v="gray">Gray</button><button data-v="bw">B&amp;W</button></div>
+        <label class="f" style="margin-top:12px"><span>Strength <b id="sv">60</b></span><input type="range" id="str" min="0" max="100" value="60"></label>
+        <div class="row" style="margin-top:12px"><button class="btn sm" id="back">← Corners</button><button class="btn sm icon" id="rot2" title="Rotate"></button></div>
+        <hr class="sep">
+        <button class="btn pri wide" id="add">Add page</button>
+      </div>
+      <div class="panel">
+        <h3>Pages <span id="pc" class="badge">0</span></h3>
+        <div id="pages" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
+        <p class="note" id="nopg">Scanned pages collect here.</p>
+        <div class="stack" style="gap:8px;margin-top:12px">
+          <label class="f"><span>PDF page size</span><select class="in" id="ps"><option value="fit">Fit to scan</option><option value="a4">A4</option><option value="letter">Letter</option></select></label>
+          <button class="btn acc wide" id="pdf" disabled>Download PDF</button>
+          <button class="btn wide" id="jpg" disabled>Download images</button>
+          <button class="btn wide" id="more">+ Scan another page</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script><script src="../assets/vendor/pdf-lib.min.js"></script>
+<script>
+(() => {
+const { $, download, loadImage, toBlob, canvas, toast, icon, seg } = UI;
+const rotI = icon('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'); $('#rot').innerHTML = $('#rot2').innerHTML = rotI;
+let src, pts, drag = -1, warped, pages = [];
+const ed = $('#ed'), ex = ed.getContext('2d');
+const flt = seg($('#flt'), filter);
+const dz = UI.drop($('#drop'), { accept: 'image/*', title: 'Drop a photo of a document', hint: 'or take one with your phone camera', camera: true, onFiles: open });
+$('#more').onclick = () => dz.open();
+
+async function open([f]) {
+  try {
+    const img = await loadImage(f);
+    const s = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight));
+    src = canvas(img.naturalWidth * s | 0, img.naturalHeight * s | 0); src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
+    $('#drop').hidden = true; $('#work').hidden = false; corners(); detect() || reset(.06); draw();
+  } catch (e) { toast(e.message) }
+}
+function corners() { ed.hidden = false; $('#res').hidden = true; $('#p1').hidden = false; $('#p2').hidden = true; ed.width = src.width; ed.height = src.height; $('#tip').hidden = false }
+function reset(m) { const w = src.width, h = src.height; pts = [[w * m, h * m], [w * (1 - m), h * m], [w * (1 - m), h * (1 - m)], [w * m, h * (1 - m)]] }
+function draw() {
+  ex.drawImage(src, 0, 0);
+  const u = Math.max(src.width, src.height) / 300;
+  ex.fillStyle = 'rgba(0,0,0,.45)'; ex.beginPath(); ex.rect(0, 0, src.width, src.height); ex.moveTo(...pts[0]); pts.slice(1).reverse().forEach(p => ex.lineTo(...p)); ex.closePath(); ex.fill('evenodd');
+  ex.strokeStyle = '#b6e600'; ex.lineWidth = u * .8; ex.beginPath(); pts.forEach((p, i) => ex[i ? 'lineTo' : 'moveTo'](...p)); ex.closePath(); ex.stroke();
+  pts.forEach((p, i) => { ex.beginPath(); ex.arc(p[0], p[1], u * (drag == i ? 7 : 5), 0, 7); ex.fillStyle = '#fff'; ex.fill(); ex.lineWidth = u * 1.2; ex.stroke() });
+}
+const pos = e => { const r = ed.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * ed.width, (e.clientY - r.top) / r.height * ed.height] };
+ed.addEventListener('pointerdown', e => {
+  const p = pos(e), r = Math.max(src.width, src.height) / 300 * 18;
+  let best = -1, bd = Infinity; pts.forEach((q, i) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; best = i } });
+  if (bd < r * 2.5) { drag = best; ed.setPointerCapture(e.pointerId); draw() }
+});
+ed.addEventListener('pointermove', e => { if (drag < 0) return; const p = pos(e); pts[drag] = [Math.max(0, Math.min(src.width, p[0])), Math.max(0, Math.min(src.height, p[1]))]; draw() });
+ed.addEventListener('pointerup', () => { drag = -1; draw() });
+$('#full').onclick = () => { reset(0); draw() };
+$('#auto').onclick = () => { if (!detect()) toast('Could not find the page edges — drag the corners'); draw() };
+function rotate(c) { const r = canvas(c.height, c.width), x = r.getContext('2d'); x.translate(r.width, 0); x.rotate(Math.PI / 2); x.drawImage(c, 0, 0); return r }
+$('#rot').onclick = () => { src = rotate(src); const h = ed.height; pts = pts.map(([x, y]) => [h - y, x]); pts = [pts[3], pts[0], pts[1], pts[2]]; corners(); draw() };
+$('#rot2').onclick = () => { warped = rotate(warped); filter() };
+
+// auto detect: find the brightest large blob (paper) and take its extreme corners
+function detect() {
+  const s = 240 / Math.max(src.width, src.height), w = src.width * s | 0, h = src.height * s | 0;
+  const c = canvas(w, h), x = c.getContext('2d'); x.drawImage(src, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, L = new Float32Array(w * h);
+  let sum = 0; for (let i = 0; i < w * h; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; L[i] = (r + g + b) / 3 - (Math.max(r, g, b) - Math.min(r, g, b)) * .6; sum += L[i] }
+  // Otsu threshold
+  const hist = new Array(256).fill(0); L.forEach(v => hist[Math.max(0, Math.min(255, v | 0))]++);
+  let tot = w * h, sB = 0, wB = 0, best = 0, th = 128, sAll = hist.reduce((a, v, i) => a + v * i, 0);
+  for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = tot - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (sAll - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > best) { best = v; th = t } }
+  // flood from center-most bright pixel, largest component
+  const seen = new Uint8Array(w * h); let bestComp = null;
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || L[i] <= th) continue;
+    const st = [i], comp = []; seen[i] = 1;
+    while (st.length) { const j = st.pop(); comp.push(j); const cx = j % w, cy = j / w | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy, n = ny * w + nx; if (nx >= 0 && ny >= 0 && nx < w && ny < h && !seen[n] && L[n] > th) { seen[n] = 1; st.push(n) } } }
+    if (!bestComp || comp.length > bestComp.length) bestComp = comp;
+  }
+  if (!bestComp || bestComp.length < w * h * .08 || bestComp.length > w * h * .97) return false;
+  let tl = [0, 0, Infinity], tr = [0, 0, -Infinity], br = [0, 0, -Infinity], bl = [0, 0, Infinity];
+  for (const j of bestComp) { const x0 = j % w, y0 = j / w | 0; if (x0 + y0 < tl[2]) tl = [x0, y0, x0 + y0]; if (x0 + y0 > br[2]) br = [x0, y0, x0 + y0]; if (x0 - y0 > tr[2]) tr = [x0, y0, x0 - y0]; if (x0 - y0 < bl[2]) bl = [x0, y0, x0 - y0] }
+  pts = [tl, tr, br, bl].map(p => [p[0] / s, p[1] / s]);
+  return true;
+}
+
+// perspective warp
+function homography(from, to) {
+  const A = [], B = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = from[i], [u, v] = to[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(v) }
+  for (let i = 0; i < 8; i++) { let m = i; for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r; [A[i], A[m]] = [A[m], A[i]]; [B[i], B[m]] = [B[m], B[i]]; for (let r = 0; r < 8; r++) if (r != i) { const f = A[r][i] / A[i][i]; for (let c = i; c < 8; c++) A[r][c] -= f * A[i][c]; B[r] -= f * B[i] } }
+  return B.map((b, i) => b / A[i][i]).concat(1);
+}
+function warp() {
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let W = Math.round(Math.max(d(pts[0], pts[1]), d(pts[3], pts[2]))), H = Math.round(Math.max(d(pts[0], pts[3]), d(pts[1], pts[2])));
+  const k = Math.min(1, 2600 / Math.max(W, H)); W = W * k | 0; H = H * k | 0;
+  const m = homography([[0, 0], [W, 0], [W, H], [0, H]], pts);
+  const sw = src.width, sh = src.height, sd = src.getContext('2d').getImageData(0, 0, sw, sh).data;
+  const out = canvas(W, H), oc = out.getContext('2d'), od = oc.createImageData(W, H), o = od.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const z = m[6] * x + m[7] * y + 1, sx = (m[0] * x + m[1] * y + m[2]) / z, sy = (m[3] * x + m[4] * y + m[5]) / z;
+    const x0 = Math.max(0, Math.min(sw - 2, sx | 0)), y0 = Math.max(0, Math.min(sh - 2, sy | 0)), fx = sx - x0, fy = sy - y0, i = (y0 * sw + x0) * 4, j = (y * W + x) * 4;
+    for (let c = 0; c < 3; c++) { const a = sd[i + c] + (sd[i + 4 + c] - sd[i + c]) * fx, b = sd[i + sw * 4 + c] + (sd[i + sw * 4 + 4 + c] - sd[i + sw * 4 + c]) * fx; o[j + c] = a + (b - a) * fy }
+    o[j + 3] = 255;
+  }
+  oc.putImageData(od, 0, 0); return out;
+}
+// filters
+function boxMean(L, w, h, r) {
+  const I = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += L[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s } }
+  const M = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const x0 = Math.max(0, x - r), y0 = Math.max(0, y - r), x1 = Math.min(w, x + r + 1), y1 = Math.min(h, y + r + 1); M[y * w + x] = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0)) }
+  return M;
+}
+function filter() {
+  const f = flt.get(), st = +$('#str').value / 100, W = warped.width, H = warped.height;
+  $('#sv').textContent = $('#str').value;
+  const r = $('#res'); r.width = W; r.height = H; const x = r.getContext('2d'); x.drawImage(warped, 0, 0);
+  if (f == 'orig') return;
+  const id = x.getImageData(0, 0, W, H), d = id.data, L = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) L[i] = d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114;
+  if (f == 'bw') {
+    const M = boxMean(L, W, H, Math.max(8, W / 40 | 0)), k = .78 + st * .17;
+    for (let i = 0; i < W * H; i++) { const v = L[i] < M[i] * k ? 0 : 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v }
+  } else {
+    // shadow removal: divide by local background (bright) estimate
+    const s = 4, w = Math.ceil(W / s), h = Math.ceil(H / s), small = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { let mx = 0; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const v = L[Math.min(H - 1, y * s + j) * W + Math.min(W - 1, xx * s + i)]; if (v > mx) mx = v } small[y * w + xx] = mx }
+    const bg = boxMean(small, w, h, Math.max(4, w / 25 | 0));
+    const gain = 1 + st * .6;
+    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+      const i = y * W + xx, b = Math.max(40, bg[Math.min(h - 1, y / s | 0) * w + Math.min(w - 1, xx / s | 0)] * 1.04);
+      for (let c = 0; c < 3; c++) { const v = f == 'gray' ? L[i] : d[i * 4 + c]; let n = v / b * 255; n = 255 - (255 - n) * gain; d[i * 4 + c] = n }
+      if (f == 'magic') { const avg = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3; for (let c = 0; c < 3; c++) d[i * 4 + c] = avg + (d[i * 4 + c] - avg) * (1 + st * .4) }
+    }
+  }
+  x.putImageData(id, 0, 0);
+}
+$('#str').oninput = filter;
+$('#go').onclick = () => {
+  $('#go').classList.add('busy');
+  setTimeout(() => { warped = warp(); ed.hidden = true; $('#res').hidden = false; $('#p1').hidden = true; $('#p2').hidden = false; $('#tip').hidden = true; filter(); $('#go').classList.remove('busy') }, 30);
+};
+$('#back').onclick = () => { corners(); draw() };
+$('#add').onclick = async () => {
+  const c = $('#res'), s = Math.min(1, 240 / c.width), t = canvas(c.width * s | 0, c.height * s | 0); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  pages.push({ blob: await toBlob(c, 'image/jpeg', .9), w: c.width, h: c.height, thumb: t.toDataURL() });
+  list(); toast(`Page ${pages.length} added`);
+};
+function list() {
+  $('#pc').textContent = pages.length; $('#nopg').hidden = !!pages.length; $('#pdf').disabled = $('#jpg').disabled = !pages.length;
+  $('#pages').innerHTML = pages.map((p, i) => `<div style="position:relative"><img src="${p.thumb}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;border:1px solid var(--line)"><span class="badge" style="position:absolute;left:4px;bottom:4px">${i + 1}</span><button data-x="${i}" style="position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--fg);color:var(--bg);font-size:12px">×</button></div>`).join('');
+}
+$('#pages').onclick = e => { const b = e.target.closest('[data-x]'); if (b) { pages.splice(+b.dataset.x, 1); list() } };
+$('#pdf').onclick = async () => {
+  const { PDFDocument } = PDFLib, doc = await PDFDocument.create(), sz = { a4: [595.28, 841.89], letter: [612, 792] }[$('#ps').value];
+  for (const p of pages) {
+    const im = await doc.embedJpg(await p.blob.arrayBuffer());
+    if (!sz) { const s = 72 / 150; const pg = doc.addPage([p.w * s, p.h * s]); pg.drawImage(im, { x: 0, y: 0, width: p.w * s, height: p.h * s }) }
+    else { const [W, H] = p.w > p.h ? [sz[1], sz[0]] : sz, m = 18, k = Math.min((W - m * 2) / p.w, (H - m * 2) / p.h), pg = doc.addPage([W, H]); pg.drawImage(im, { x: (W - p.w * k) / 2, y: (H - p.h * k) / 2, width: p.w * k, height: p.h * k }) }
+  }
+  download(new Blob([await doc.save()], { type: 'application/pdf' }), 'scan.pdf');
+};
+$('#jpg').onclick = () => pages.forEach((p, i) => setTimeout(() => download(p.blob, `scan-${i + 1}.jpg`), i * 300));
+})();
+</script>
+</body>
+</html>

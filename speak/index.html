@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Text to Speech · Argun Tools</title>
+<meta name="description" content="Read any text aloud in natural voices and dozens of languages. Adjust speed and pitch, and follow along word by word. Free, in your browser.">
+<meta property="og:title" content="Text to Speech · Argun Tools">
+<meta property="og:description" content="Read any text aloud in natural voices and dozens of languages. Adjust speed and pitch, and follow along word by word. Free, in your browser.">
+<meta property="og:url" content="https://tools.argun.dev/speak/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="speak">
+<main class="tool"><div class="app">
+<div class="cols side">
+  <div class="panel stack" style="gap:8px">
+    <textarea class="in" id="t" style="min-height:340px;border:0;background:none;padding:4px;font-size:17px" placeholder="Paste text to listen to…">Welcome to Argun Tools. Paste any text here and press play to hear it read aloud.</textarea>
+    <div id="read" hidden style="min-height:340px;font-size:17px;line-height:1.7;padding:4px;white-space:pre-wrap;overflow:auto;max-height:60vh"></div>
+  </div>
+  <div class="panel stack" style="position:sticky;top:14px">
+    <label class="f"><span>Language</span><select class="in" id="lang"></select></label>
+    <label class="f"><span>Voice</span><select class="in" id="voice"></select></label>
+    <label class="f"><span>Speed <b id="rv"></b></span><input type="range" id="rate" min="0.5" max="2" step="0.05" value="1"></label>
+    <label class="f"><span>Pitch <b id="pv"></b></span><input type="range" id="pitch" min="0.5" max="1.5" step="0.05" value="1"></label>
+    <div class="row"><button class="btn pri grow" id="play">▶ Play</button><button class="btn" id="stop">Stop</button></div>
+    <p class="note" id="note">Voices come from your device and browser. Edge and Safari include especially natural ones.</p>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, esc, store, toast } = UI;
+const ss = window.speechSynthesis;
+if (!ss) { $('#note').textContent = 'Your browser does not support speech synthesis.'; return }
+UI.takeText(s => $('#t').value = s);
+let voices = [], speaking = false, paused = false;
+const dn = new Intl.DisplayNames([navigator.language || 'en'], { type: 'language' });
+function load() {
+  voices = ss.getVoices(); if (!voices.length) return;
+  const langs = [...new Set(voices.map(v => v.lang.replace('_', '-')))].sort((a, b) => (dn.of(a) || a).localeCompare(dn.of(b) || b));
+  const want = store.get('tts-lang', navigator.language);
+  $('#lang').innerHTML = langs.map(l => { let n = l; try { n = dn.of(l) } catch (e) {} return `<option value="${l}">${esc(n)} · ${l}</option>` }).join('');
+  $('#lang').value = langs.includes(want) ? want : langs.find(l => l.startsWith(want.slice(0, 2))) || langs[0];
+  fill();
+}
+function fill() {
+  const l = $('#lang').value, vs = voices.filter(v => v.lang.replace('_', '-') == l).sort((a, b) => (/natural|neural|premium|enhanced|google/i.test(b.name) ? 1 : 0) - (/natural|neural|premium|enhanced|google/i.test(a.name) ? 1 : 0));
+  $('#voice').innerHTML = vs.map(v => `<option value="${esc(v.name)}">${esc(v.name.replace(/^(Microsoft|Google) /, ''))}${v.localService ? '' : ' (online)'}</option>`).join('');
+  const sv = store.get('tts-voice'); if (vs.some(v => v.name == sv)) $('#voice').value = sv;
+}
+load(); ss.onvoiceschanged = load;
+$('#lang').onchange = () => { store.set('tts-lang', $('#lang').value); fill() };
+$('#voice').onchange = () => store.set('tts-voice', $('#voice').value);
+const lbl = () => { $('#rv').textContent = (+$('#rate').value).toFixed(2) + '×'; $('#pv').textContent = (+$('#pitch').value).toFixed(2) };
+$('#rate').oninput = $('#pitch').oninput = lbl; lbl();
+function done() { speaking = paused = false; $('#play').textContent = '▶ Play'; $('#read').hidden = true; $('#t').hidden = false }
+$('#play').onclick = () => {
+  if (speaking) { if (paused) { ss.resume(); paused = false; $('#play').textContent = '❚❚ Pause' } else { ss.pause(); paused = true; $('#play').textContent = '▶ Resume' } return }
+  const text = $('#t').value.trim(); if (!text) return toast('Type something first');
+  ss.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = voices.find(v => v.name == $('#voice').value) || null; u.lang = $('#lang').value; u.rate = +$('#rate').value; u.pitch = +$('#pitch').value;
+  u.onboundary = e => { if (e.name && e.name != 'word') return; const i = e.charIndex, m = text.slice(i).match(/^\S+/), l = e.charLength || (m ? m[0].length : 0); $('#read').innerHTML = esc(text.slice(0, i)) + `<mark style="background:color-mix(in srgb,var(--accent) 25%,transparent);color:inherit;border-radius:4px;padding:0 2px">${esc(text.slice(i, i + l))}</mark>` + esc(text.slice(i + l)); const mk = $('#read mark'); if (mk) mk.scrollIntoView({ block: 'nearest' }) };
+  u.onend = u.onerror = done;
+  $('#read').textContent = text; $('#read').hidden = false; $('#t').hidden = true;
+  speaking = true; $('#play').textContent = '❚❚ Pause';
+  ss.speak(u);
+};
+$('#stop').onclick = () => { ss.cancel(); done() };
+addEventListener('pagehide', () => ss.cancel());
+})();
+</script>
+</body>
+</html>

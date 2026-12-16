@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Compound Interest Calculator · Argun Tools</title>
+<meta name="description" content="See how savings and investments grow with compound interest and regular monthly contributions.">
+<meta property="og:title" content="Compound Interest Calculator · Argun Tools">
+<meta property="og:description" content="See how savings and investments grow with compound interest and regular monthly contributions.">
+<meta property="og:url" content="https://tools.argun.dev/interest/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="interest">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+UI.calc({
+  fields: [{ k: 'p', l: 'Starting amount', v: '10000' }, { k: 'c', l: 'Monthly contribution', v: '1000' }, { k: 'r', l: 'Yearly interest / return (%)', v: '30', h: 1 }, { k: 'y', l: 'Years', v: '5', h: 1 }, { k: 'f', l: 'Compounding', t: 'seg', o: [['12', 'Monthly'], ['1', 'Yearly']] }],
+  run(v, { num, nf }) {
+    const P = num(v.p), C = num(v.c), r = num(v.r) / 100, Y = Math.min(100, Math.max(0, num(v.y))), f = +v.f;
+    let bal = P, dep = P, rows = '';
+    for (let m = 1; m <= Y * 12; m++) { bal += C; dep += C; if (f == 12) bal *= 1 + r / 12; else if (m % 12 == 0) bal *= 1 + r; if (m % 12 == 0) { const w = bal ? (dep / bal * 100) : 0; rows += `<div style="display:grid;grid-template-columns:48px 1fr 110px;gap:10px;align-items:center;font-size:13px"><span class="muted">${m / 12}y</span><span style="height:14px;border-radius:4px;background:linear-gradient(90deg,var(--fg) ${w}%,var(--accent) ${w}%)"></span><b class="mono" style="text-align:right">${nf(bal, 0)}</b></div>` } }
+    return { stats: [['Final balance', nf(bal), 1], ['Total deposited', nf(dep)], ['Interest earned', nf(bal - dep)]], html: rows ? `<div class="panel stack" style="gap:8px"><div class="small muted">■ Deposits &nbsp; <span style="color:var(--fg);background:var(--accent);padding:0 4px;border-radius:3px">■</span> Interest</div>${rows}</div>` : '' };
+  }
+});
+</script>
+</body>
+</html>

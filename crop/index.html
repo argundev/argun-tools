@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crop & Rotate Image · Argun Tools</title>
+<meta name="description" content="Crop images to any aspect ratio (1:1, 4:5, 16:9, 9:16…), rotate and flip them. Free and private, in your browser.">
+<meta property="og:title" content="Crop & Rotate Image · Argun Tools">
+<meta property="og:description" content="Crop images to any aspect ratio (1:1, 4:5, 16:9, 9:16…), rotate and flip them. Free and private, in your browser.">
+<meta property="og:url" content="https://tools.argun.dev/crop/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="crop">
+<main class="tool"><div class="app">
+<div id="drop"></div>
+<div id="work" hidden>
+  <div class="cols side">
+    <div class="view checker" style="padding:14px;touch-action:none"><canvas id="cv" style="max-height:72vh;touch-action:none;cursor:crosshair"></canvas></div>
+    <div class="stack">
+      <div class="panel stack">
+        <div class="f"><span>Aspect ratio</span><div class="row" id="ar" style="gap:6px"></div></div>
+        <div class="row"><button class="btn sm" id="rl">↺ Rotate</button><button class="btn sm" id="rr">↻ Rotate</button><button class="btn sm" id="fh">⇋ Flip</button><button class="btn sm" id="fv">⇅ Flip</button></div>
+        <div class="out" id="sz" style="font-family:var(--sans)"></div>
+      </div>
+      <div class="panel stack" style="gap:8px"><button class="btn pri wide" id="dl">Download</button><button class="btn wide" id="new">New image</button></div>
+    </div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, loadImage, canvas, toBlob, download, base, toast } = UI;
+let src, r, ratio = 0, name, type, drag = null;
+const cv = $('#cv'), x = cv.getContext('2d');
+const AR = [['Free', 0], ['1:1', 1], ['4:5', .8], ['3:2', 1.5], ['4:3', 4 / 3], ['16:9', 16 / 9], ['9:16', 9 / 16]];
+$('#ar').innerHTML = AR.map(([n, v], i) => `<button class="btn sm${i ? '' : ' pri'}" data-r="${v}">${n}</button>`).join('');
+$('#ar').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; $('#ar').querySelectorAll('button').forEach(z => z.classList.toggle('pri', z == b)); ratio = +b.dataset.r; fit(); draw() };
+UI.drop($('#drop'), { accept: 'image/*', title: 'Drop an image to crop', async onFiles([f]) { try { const im = await loadImage(f); src = canvas(im.naturalWidth, im.naturalHeight); src.getContext('2d').drawImage(im, 0, 0) } catch (e) { return toast(e.message) } name = base(f.name); type = f.type == 'image/png' ? 'image/png' : 'image/jpeg'; $('#drop').hidden = true; $('#work').hidden = false; fit(); draw() } });
+$('#new').onclick = () => { $('#work').hidden = true; $('#drop').hidden = false };
+function fit() { const W = src.width, H = src.height; if (!ratio) r = [W * .05, H * .05, W * .9, H * .9]; else { let w = W * .9, h = w / ratio; if (h > H * .9) { h = H * .9; w = h * ratio } r = [(W - w) / 2, (H - h) / 2, w, h] } }
+function draw() {
+  cv.width = src.width; cv.height = src.height; x.drawImage(src, 0, 0);
+  const [a, b, w, h] = r, u = Math.max(src.width, src.height) / 400;
+  x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); x.rect(0, 0, cv.width, cv.height); x.rect(a, b, w, h); x.fill('evenodd');
+  x.strokeStyle = '#fff'; x.lineWidth = u; x.strokeRect(a, b, w, h);
+  x.globalAlpha = .4; x.beginPath(); for (let i = 1; i < 3; i++) { x.moveTo(a + w * i / 3, b); x.lineTo(a + w * i / 3, b + h); x.moveTo(a, b + h * i / 3); x.lineTo(a + w, b + h * i / 3) } x.stroke(); x.globalAlpha = 1;
+  x.fillStyle = '#fff'; [[a, b], [a + w, b], [a, b + h], [a + w, b + h]].forEach(([p, q]) => x.fillRect(p - u * 4, q - u * 4, u * 8, u * 8));
+  $('#sz').innerHTML = `<b>${Math.round(w)} × ${Math.round(h)}</b> px<br><span class="small muted">from ${src.width} × ${src.height}</span>`;
+}
+const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * cv.width, (e.clientY - b.top) / b.height * cv.height] };
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); const [p, q] = pos(e), [a, b, w, h] = r, tol = Math.max(src.width, src.height) / 40;
+  const cs = [[a, b, 'tl'], [a + w, b, 'tr'], [a, b + h, 'bl'], [a + w, b + h, 'br']].find(([cx, cy]) => Math.hypot(cx - p, cy - q) < tol);
+  drag = cs ? { m: cs[2], r: [...r] } : p > a && p < a + w && q > b && q < b + h ? { m: 'move', p, q, r: [...r] } : { m: 'new', p, q };
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return; let [p, q] = pos(e); const W = src.width, H = src.height;
+  p = Math.max(0, Math.min(W, p)); q = Math.max(0, Math.min(H, q));
+  if (drag.m == 'move') { const [a, b, w, h] = drag.r; r = [Math.max(0, Math.min(W - w, a + p - drag.p)), Math.max(0, Math.min(H - h, b + q - drag.q)), w, h] }
+  else {
+    let ax, ay; if (drag.m == 'new') { ax = drag.p; ay = drag.q } else { const [a, b, w, h] = drag.r; ax = drag.m[1] == 'l' ? a + w : a; ay = drag.m[0] == 't' ? b + h : b }
+    let w = Math.abs(p - ax), h = Math.abs(q - ay); if (ratio) { if (w / h > ratio) w = h * ratio; else h = w / ratio }
+    r = [p < ax ? ax - w : ax, q < ay ? ay - h : ay, Math.max(4, w), Math.max(4, h)];
+  }
+  draw();
+});
+cv.addEventListener('pointerup', () => drag = null);
+function tf(fn) { const o = src; src = fn(o); fit(); draw() }
+const rot = d => o => { const c = canvas(o.height, o.width), z = c.getContext('2d'); z.translate(c.width / 2, c.height / 2); z.rotate(d * Math.PI / 2); z.drawImage(o, -o.width / 2, -o.height / 2); return c };
+const flip = (h) => o => { const c = canvas(o.width, o.height), z = c.getContext('2d'); z.translate(h ? o.width : 0, h ? 0 : o.height); z.scale(h ? -1 : 1, h ? 1 : -1); z.drawImage(o, 0, 0); return c };
+$('#rl').onclick = () => tf(rot(-1)); $('#rr').onclick = () => tf(rot(1)); $('#fh').onclick = () => tf(flip(1)); $('#fv').onclick = () => tf(flip(0));
+$('#dl').onclick = async () => { const [a, b, w, h] = r.map(Math.round), c = canvas(w, h); c.getContext('2d').drawImage(src, a, b, w, h, 0, 0, w, h); download(await toBlob(c, type, .93), name + '-cropped.' + (type == 'image/png' ? 'png' : 'jpg')) };
+})();
+</script>
+</body>
+</html>

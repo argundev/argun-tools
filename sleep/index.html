@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sleep Calculator · Argun Tools</title>
+<meta name="description" content="Find the best time to go to bed or wake up based on 90-minute sleep cycles.">
+<meta property="og:title" content="Sleep Calculator · Argun Tools">
+<meta property="og:description" content="Find the best time to go to bed or wake up based on 90-minute sleep cycles.">
+<meta property="og:url" content="https://tools.argun.dev/sleep/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="sleep">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+UI.calc({
+  fields: [{ k: 'm', l: 'I want to', t: 'seg', o: [['wake', 'Wake up at…'], ['now', 'Sleep now']] }, { k: 't', l: 'Wake-up time', t: 'time', v: '07:00' }, { k: 'f', l: 'Minutes to fall asleep', v: '15' }],
+  run(v, { num }) {
+    const f = num(v.f), fmt = d => d.toLocaleTimeString(UI.lang == 'tr' ? 'tr-TR' : undefined, { hour: '2-digit', minute: '2-digit' });
+    let base = new Date(), out = [];
+    if (v.m == 'wake') { const [h, mi] = v.t.split(':').map(Number); base.setHours(h, mi, 0, 0); for (let c = 6; c >= 3; c--) out.push([c + ' cycles · ' + c * 1.5 + ' h', fmt(new Date(base - (c * 90 + f) * 6e4)), c >= 5]) }
+    else for (let c = 3; c <= 6; c++) out.push([c + ' cycles · ' + c * 1.5 + ' h', fmt(new Date(+base + (c * 90 + f) * 6e4)), c >= 5]);
+    return { stats: out, note: (v.m == 'wake' ? 'Go to bed at one of these times' : 'Set your alarm for one of these times') + ' — waking between cycles helps you feel less groggy. 5–6 cycles are ideal for adults.' };
+  }
+});
+</script>
+</body>
+</html>

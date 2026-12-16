@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Translate · Argun Tools</title>
+<meta name="description" content="Fast, free translation between 30+ languages including English, Turkish, German, Spanish and Arabic. Uses on-device translation when your browser supports it.">
+<meta property="og:title" content="Translate · Argun Tools">
+<meta property="og:description" content="Fast, free translation between 30+ languages including English, Turkish, German, Spanish and Arabic. Uses on-device translation when your browser supports it.">
+<meta property="og:url" content="https://tools.argun.dev/translate/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="translate">
+<main class="tool"><div class="app">
+<div class="panel" style="padding:10px">
+  <div class="row" style="gap:6px">
+    <select class="in grow" id="from" style="flex:1 1 140px"></select>
+    <button class="btn icon" id="swap" title="Swap languages">⇄</button>
+    <select class="in grow" id="to" style="flex:1 1 140px"></select>
+  </div>
+</div>
+<div class="cols" style="margin-top:14px">
+  <div class="panel stack" style="gap:8px">
+    <textarea class="in" id="src" style="min-height:260px;font-size:17px;border:0;background:none;padding:6px" placeholder="Type or paste text…" maxlength="5000"></textarea>
+    <div class="row between"><span class="small muted" id="cc">0 / 5000</span><div class="row" style="gap:4px"><button class="btn sm" id="say1">Listen</button><button class="btn sm" id="clr">Clear</button></div></div>
+  </div>
+  <div class="panel stack" style="gap:8px;background:var(--soft)">
+    <div id="dst" style="min-height:260px;font-size:17px;padding:6px;white-space:pre-wrap;line-height:1.55"><span class="muted">Translation</span></div>
+    <div class="row between"><span id="eng" class="small muted"></span><div class="row" style="gap:4px"><button class="btn sm" id="say2">Listen</button><button class="btn sm pri" id="cp">Copy</button></div></div>
+  </div>
+</div>
+<p class="note" style="margin-top:14px" id="priv"></p>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, toast, store, esc } = UI;
+const L = { en: 'English', tr: 'Turkish', de: 'German', fr: 'French', es: 'Spanish', it: 'Italian', pt: 'Portuguese', nl: 'Dutch', ru: 'Russian', uk: 'Ukrainian', pl: 'Polish', ar: 'Arabic', fa: 'Persian', he: 'Hebrew', hi: 'Hindi', bn: 'Bengali', ur: 'Urdu', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', id: 'Indonesian', ms: 'Malay', th: 'Thai', vi: 'Vietnamese', el: 'Greek', sv: 'Swedish', da: 'Danish', no: 'Norwegian', fi: 'Finnish', cs: 'Czech', ro: 'Romanian', hu: 'Hungarian', bg: 'Bulgarian', az: 'Azerbaijani', ka: 'Georgian', sq: 'Albanian', bs: 'Bosnian' };
+const opts = Object.entries(L).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('#from').innerHTML = '<option value="auto">Detect language</option>' + opts; $('#to').innerHTML = opts;
+const nav = (navigator.language || 'en').slice(0, 2);
+$('#from').value = store.get('tr-from', 'auto'); $('#to').value = store.get('tr-to', nav == 'en' ? 'tr' : L[nav] ? nav : 'en');
+const hasLocal = 'Translator' in self;
+$('#priv').innerHTML = hasLocal ? 'Your browser translates on-device when the language pair is available — text never leaves your computer.' : 'Text is sent to the free <a href="https://mymemory.translated.net" target="_blank" rel="noopener">MyMemory</a> translation service to be translated. Don\'t paste confidential information. Chrome 138+ translates on-device instead.';
+let t, seq = 0, detected = null;
+UI.takeText(s => { $('#src').value = s.slice(0, 5000); go() });
+$('#src').value = store.get('tr-text', '');
+$('#src').oninput = () => { $('#cc').textContent = $('#src').value.length + ' / 5000'; store.set('tr-text', $('#src').value); clearTimeout(t); t = setTimeout(go, 600) };
+[$('#from'), $('#to')].forEach(s => s.onchange = () => { store.set('tr-from', $('#from').value); store.set('tr-to', $('#to').value); go() });
+$('#swap').onclick = () => { const f = $('#from').value == 'auto' ? detected || 'en' : $('#from').value; $('#from').value = $('#to').value; $('#to').value = f; const out = $('#dst').dataset.text; if (out) $('#src').value = out; $('#src').oninput() };
+$('#clr').onclick = () => { $('#src').value = ''; $('#src').oninput(); $('#src').focus() };
+async function detect(text) {
+  if ('LanguageDetector' in self) { try { const d = await LanguageDetector.create(); const [r] = await d.detect(text); if (r && r.detectedLanguage != 'und') return r.detectedLanguage.slice(0, 2) } catch (e) {} }
+  return null;
+}
+async function local(text, from, to) {
+  if (!hasLocal) return null;
+  try { const a = await Translator.availability({ sourceLanguage: from, targetLanguage: to }); if (a == 'unavailable') return null; const tr = await Translator.create({ sourceLanguage: from, targetLanguage: to }); return await tr.translate(text) } catch (e) { return null }
+}
+function chunks(text) {
+  const out = []; let cur = '';
+  for (const part of text.split(/(?<=[.!?。\n])\s*/)) {
+    if ((cur + ' ' + part).length > 450) { if (cur) out.push(cur); cur = part; while (cur.length > 450) { out.push(cur.slice(0, 450)); cur = cur.slice(450) } }
+    else cur = cur ? cur + ' ' + part : part;
+  }
+  if (cur) out.push(cur); return out;
+}
+async function remote(text, from, to) {
+  const res = [];
+  for (const c of chunks(text)) {
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(c)}&langpair=${from == 'auto' ? 'Autodetect' : from}|${to}`).then(r => r.json());
+    if (r.responseStatus != 200 && !r.responseData?.translatedText) throw new Error(r.responseDetails || 'Translation failed');
+    if (/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(r.responseData.translatedText)) throw new Error('Daily free limit reached — try again tomorrow');
+    if (r.responseData.detectedLanguage) detected = String(r.responseData.detectedLanguage).slice(0, 2);
+    res.push(r.responseData.translatedText);
+  }
+  return res.join(' ');
+}
+async function go() {
+  const text = $('#src').value.trim(), to = $('#to').value, id = ++seq;
+  if (!text) { $('#dst').innerHTML = '<span class="muted">Translation</span>'; $('#dst').dataset.text = ''; $('#eng').textContent = ''; return }
+  let from = $('#from').value;
+  if (from == 'auto') { const d = await detect(text); if (d) { detected = d; from = d } }
+  $('#dst').style.opacity = .5;
+  try {
+    let out = from == to ? text : null, engine = 'On-device';
+    if (out == null && from != 'auto') out = await local(text, from, to);
+    if (out == null) { engine = 'MyMemory'; out = await remote(text, from, to) }
+    if (id != seq) return;
+    $('#dst').textContent = out; $('#dst').dataset.text = out;
+    const det = $('#from').value == 'auto' && detected ? ` · detected ${L[detected] || detected}` : '';
+    $('#eng').textContent = engine + det;
+  } catch (e) { if (id == seq) { $('#dst').innerHTML = `<span class="muted">${esc(e.message)}</span>` } }
+  $('#dst').style.opacity = 1;
+}
+const say = (text, lang) => { if (!text) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = lang; speechSynthesis.speak(u) };
+$('#say1').onclick = () => say($('#src').value, $('#from').value == 'auto' ? detected || nav : $('#from').value);
+$('#say2').onclick = () => say($('#dst').dataset.text, $('#to').value);
+$('#cp').onclick = () => $('#dst').dataset.text && copy($('#dst').dataset.text);
+$('#src').oninput();
+})();
+</script>
+</body>
+</html>

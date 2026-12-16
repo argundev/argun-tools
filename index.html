@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Argun Tools — 100 free online tools</title>
+<meta name="description" content="100 free tools that run in your browser: background remover, image to vector (SVG), QR codes, document scanner, PDF tools, translator, OCR, calculators and developer utilities. No sign-ups.">
+<meta property="og:title" content="Argun Tools">
+<meta property="og:description" content="100 free tools by Argun. No sign-ups, most of them run entirely in your browser.">
+<meta property="og:url" content="https://tools.argun.dev/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="assets/home.css?v=202612160126">
+</head>
+<body class="home">
+<div id="hdr"></div>
+<section class="eyehero" id="hero">
+  <div class="eh-in">
+    <div class="hero-txt">
+      <span class="chip hot">tools.argun.dev</span>
+      <h1 id="h1">100 small tools.<br><span>Zero sign-ups.</span></h1>
+      <p id="sub">Images, PDFs, text, code and everyday maths — free, in your browser. Pick a tool, or drop a file anywhere on this page.</p>
+      <label class="sbox"><svg class="ico" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="q" type="search" placeholder="Search 100 tools…" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+      <div class="pills" id="pills"></div>
+      <div class="recent" id="recent" hidden></div>
+    </div>
+    <div class="eyecol">
+      <div class="bubble" id="bubble"></div>
+      <button class="bigeye" id="eye" type="button" tabindex="-1" aria-hidden="true">
+        <svg viewBox="-235 -235 470 445">
+          <circle class="tipglow" cx="0" cy="-212" r="13" fill="#FF4A1C"/>
+          <g class="lid">
+            <circle cx="0" cy="-20" r="150" fill="#FBEDE0"/>
+            <g id="pupil"><circle id="pball" cx="0" cy="-20" r="68" fill="#121212"/><circle id="phl" cx="24" cy="-50" r="21" fill="#FBEDE0"/></g>
+            <path id="happy" d="M-70 -10 Q0 -95 70 -10" fill="none" stroke="#121212" stroke-width="30" stroke-linecap="round" opacity="0"/>
+          </g>
+          <ellipse cx="-180" cy="95" rx="34" ry="18" fill="#FF4A1C"/><ellipse cx="180" cy="95" rx="34" ry="18" fill="#FF4A1C"/>
+          <path id="mouth" d="M-60 165 Q0 205 60 165" fill="none" stroke="#FBEDE0" stroke-width="16" stroke-linecap="round"/>
+          <g id="think" opacity="0" fill="#FBEDE0"><circle cx="150" cy="-150" r="12"/><circle cx="178" cy="-182" r="17"/></g>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="belt" aria-hidden="true"><i></i><span></span><i></i></div>
+</section>
+<main class="wrap">
+  <div id="tools"></div>
+  <div class="empty" id="empty" hidden><span id="emptyArgun"></span><p>No tool for that — yet.</p><a href="mailto:hello@argun.dev">Tell Argun what you need →</a></div>
+
+  <label class="dstrip block" id="dz">
+    <input type="file" id="fi" hidden>
+    <span class="dsa" id="dsa"></span>
+    <div class="got" id="got"><div><b>Drop a file anywhere</b><small>Image, PDF or text — Argun suggests the right tool. You can also paste with ⌘V.</small></div></div>
+  </label>
+</main>
+<div id="ftr"></div>
+<div class="dragov" id="dragov"><div><span id="dragArgun"></span><b>Drop it!</b></div></div>
+
+<script src="assets/catalog.js?v=202612160126"></script>
+<script src="assets/tr.js?v=202612160126"></script>
+<script src="assets/argun.js?v=202612160126"></script>
+<script src="assets/core.js?v=202612160126"></script>
+<script>
+(() => {
+  const { href, icon, store, handoff, t, name, desc, cat, search, lang } = AT;
+  const $ = id => document.getElementById(id);
+  const legal = p => 'legal/' + p + '/' + (AT.file ? 'index.html' : '');
+  $('hdr').replaceWith(AT.header('./'));
+  $('ftr').replaceWith(AT.footer('./', legal));
+  if (lang == 'tr') document.title = 'Argun Tools — 100 ücretsiz çevrimiçi araç';
+  const by = Object.fromEntries(TOOLS.map(x => [x.k, x]));
+  const ABOUT = { Image: ['Edit, convert and clean up pictures.', 'Resimleri düzenle, dönüştür ve temizle.'], PDF: ['Merge, split and convert PDFs.', 'PDF birleştir, böl ve dönüştür.'], Design: ['Colours, gradients and icons.', 'Renkler, gradyanlar ve ikonlar.'], Text: ['Write, count, convert and translate.', 'Yaz, say, dönüştür ve çevir.'], Developer: ['Formatters, encoders and inspectors.', 'Biçimlendiriciler, kodlayıcılar, denetleyiciler.'], Calculators: ['Money, health and everyday maths.', 'Para, sağlık ve günlük hesaplar.'], Everyday: ['Timers, randomness and handy helpers.', 'Zamanlayıcılar, rastgelelik ve pratik yardımcılar.'] };
+
+  // ---------- Argun on stage ----------
+  const L = (en, tr) => lang == 'tr' ? tr : en;
+  const LINES = {
+    hello: L("Hi, I'm Argun! 100 tools, one eye on all of them. 👁️", 'Merhaba, ben Argun! 100 araç, hepsinde bir gözüm var. 👁️'),
+    think: L('Hmm, let me look…', 'Hmm, bir bakayım…'),
+    found: n => L(`Found ${n}! Pick one below.`, `${n} tane buldum! Aşağıdan seç.`),
+    none: L('Nothing for that yet. Tell me what you need!', 'Bunun için henüz bir şey yok. Neye ihtiyacın var, söyle!'),
+    file: L('Nice file! Pick a tool for it below.', 'Güzel dosya! Aşağıdan bir araç seç.'),
+    pokes: lang == 'tr' ? ['Hey, gıdıklanıyorum! 😄', 'Tek gözle iki kere bakarım.', 'Bir dosya bırak, gerisini hallederim.', 'Üyelik mi? Gerek yok!', 'Antenim yanıp sönüyorsa çalışıyorum demektir.'] : ['Hey, that tickles! 😄', 'I look once, and think twice.', 'Drop a file — I’ll handle the rest.', 'Sign-ups? Not here!', 'Blinking antenna means I’m working.']
+  };
+  // ---------- the giant eye: follows the cursor, blinks, reacts ----------
+  let mood = 'selam';
+  const eye = $('eye'), pupil = $('pupil'), pball = $('pball'), phl = $('phl');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let look = { x: 0, y: 0 };
+  function render() {
+    const m = mood, r = m == 'saskin' ? 40 : 68, off = m == 'dusunuyor' ? { x: -46, y: -46 } : look;
+    pball.setAttribute('r', r); phl.setAttribute('r', m == 'saskin' ? 14 : 21);
+    pupil.style.transform = `translate(${off.x}px,${off.y}px)`;
+    pupil.style.opacity = m == 'mutlu' ? 0 : 1; $('happy').style.opacity = m == 'mutlu' ? 1 : 0;
+    $('think').style.opacity = m == 'dusunuyor' ? 1 : 0;
+    $('mouth').setAttribute('d', m == 'saskin' ? 'M-22 178 Q0 150 22 178 Q0 206 -22 178' : m == 'dusunuyor' ? 'M-44 182 L44 170' : 'M-60 165 Q0 205 60 165');
+    eye.dataset.mood = m;
+  }
+  addEventListener('pointermove', e => {
+    if (reduce) return;
+    const r = eye.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .43, dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 400) * 62;
+    look = { x: dx / d * k, y: dy / d * k }; if (mood != 'dusunuyor') pupil.style.transform = `translate(${look.x}px,${look.y}px)`;
+  }, { passive: true });
+  const blink = () => { eye.classList.add('blink'); setTimeout(() => eye.classList.remove('blink'), 160); setTimeout(blink, 2600 + Math.random() * 3500) };
+  if (!reduce) setTimeout(blink, 2200);
+  function say(m, text) {
+    mood = m; render();
+    const b = $('bubble'); b.textContent = text; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+  }
+  say('selam', LINES.hello);
+  let poke = 0;
+  eye.onclick = () => { eye.classList.remove('boing'); void eye.offsetWidth; eye.classList.add('boing'); say('mutlu', LINES.pokes[poke++ % LINES.pokes.length]) };
+  $('emptyArgun').innerHTML = ARGUN('saskin', 110);
+  $('dragArgun').innerHTML = ARGUN('mutlu', 150, { float: true });
+  $('dsa').innerHTML = ARGUN('selam', 58);
+
+  // ---------- sections of toy-block tiles ----------
+  const tile = x => `<li data-k="${x.k}">${AT.tileHTML(x, TOOLS.indexOf(x) + 1)}</li>`;
+  $('tools').innerHTML = CATS.map(c => { const xs = TOOLS.filter(x => x.c == c); return `<section class="sec" data-c="${c}" id="c-${c.toLowerCase()}"><header><span class="num">${String(CATS.indexOf(c) + 1).padStart(2, '0')}</span><h2>${cat(c)}<small>${ABOUT[c][lang == 'tr' ? 1 : 0]}</small></h2><span class="cnt">${xs.length} ${t('tools')}</span></header><ul class="tiles">${xs.map(tile).join('')}</ul></section>` }).join('');
+  const lis = [...document.querySelectorAll('.tiles li')];
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -5% 0px' });
+  lis.forEach((li, i) => { li.style.transitionDelay = (i % 6) * 40 + 'ms'; io.observe(li) });
+
+  // ---------- filters + search ----------
+  let c0 = 'All', st;
+  const pills = $('pills'), q = $('q');
+  ['All', ...CATS].forEach(c => { const b = document.createElement('button'); b.dataset.c = c; b.innerHTML = `${cat(c)}<sup>${c == 'All' ? TOOLS.length : TOOLS.filter(x => x.c == c).length}</sup>`; b.onclick = () => { c0 = c; apply(); if (c != 'All') $('c-' + c.toLowerCase()).scrollIntoView({ behavior: 'smooth' }) }; pills.append(b) });
+  function apply() {
+    pills.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c == c0));
+    const s = q.value.trim(), ok = new Set((s ? search(s) : TOOLS).map(x => x.k));
+    let n = 0;
+    document.querySelectorAll('.sec').forEach(sec => {
+      let m = 0; sec.querySelectorAll('li').forEach(li => { const v = ok.has(li.dataset.k) && (c0 == 'All' || sec.dataset.c == c0); li.hidden = !v; if (v) { m++; li.classList.add('seen') } });
+      sec.hidden = !m; n += m;
+    });
+    $('empty').hidden = n > 0;
+    return n;
+  }
+  q.oninput = () => {
+    const n = apply(); clearTimeout(st);
+    if (!q.value.trim()) return say('selam', LINES.hello);
+    say('dusunuyor', LINES.think);
+    st = setTimeout(() => n ? say('mutlu', LINES.found(n)) : say('saskin', LINES.none), 450);
+  };
+  apply();
+  addEventListener('keydown', e => { if (e.key == '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus() } });
+
+  // ---------- recent ----------
+  const rec = store.get('recent', []).filter(k => by[k]).slice(0, 6);
+  if (rec.length) { $('recent').innerHTML = `<span>${t('Recently used')}</span>` + rec.map(k => `<a href="${href(k)}"><i>${icon(by[k].s)}</i>${name(by[k])}</a>`).join(''); $('recent').hidden = false }
+
+  // ---------- drop anywhere ----------
+  const dz = $('dz'), fi = $('fi'), got = $('got');
+  const kind = f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name) ? (/heic|heif/i.test(f.type + f.name) ? 'heic' : f.type == 'image/svg+xml' ? 'svg' : 'image') : f.type == 'application/pdf' || /\.pdf$/i.test(f.name) ? 'pdf' : /json/.test(f.type) || /\.json$/i.test(f.name) ? 'json' : /ya?ml$/i.test(f.name) ? 'yaml' : /csv/.test(f.type) || /\.csv$/i.test(f.name) ? 'csv' : /^text\//.test(f.type) || /\.(txt|md|log)$/i.test(f.name) ? 'text' : 'other';
+  const order = { image: ['background', 'vectorize', 'compress', 'crop', 'scan', 'ocr', 'adjust', 'redact', 'watermark', 'frame', 'pdf', 'palette', 'exif', 'qr-scan'], heic: ['heic'], svg: ['svg-png', 'compress'], pdf: ['pdf-images', 'pdf-split', 'pdf-rotate', 'pdf-numbers', 'pdf-meta', 'pdf'], json: ['json', 'yaml', 'ts', 'csv'], yaml: ['yaml'], csv: ['csv'], text: ['counter', 'clean', 'markdown', 'translate', 'speak', 'case'], other: ['hash', 'encode'] };
+  async function take(f) {
+    if (!f) return;
+    await handoff.put(f);
+    const k = kind(f), url = k == 'image' ? URL.createObjectURL(f) : '';
+    $('dsa').innerHTML = ARGUN('mutlu', 64);
+    got.innerHTML = `${url ? `<img src="${url}" alt="">` : ''}<div><b>${f.name.replace(/[<>&]/g, '')}</b><small>${t('Pick a tool:')}</small></div><div class="sug">${order[k].map(x => by[x]).filter(Boolean).map(x => `<a href="${href(x.k)}">${icon(x.s)}${name(x)}</a>`).join('')}</div>`;
+    say('mutlu', LINES.file);
+    dz.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  dz.addEventListener('click', e => { if (e.target.closest('.sug a')) return; if (got.querySelector('.sug')) { e.preventDefault(); fi.click() } });
+  fi.onchange = () => take(fi.files[0]);
+  const ov = $('dragov'); let depth = 0;
+  addEventListener('dragenter', e => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); depth++; ov.classList.add('on') });
+  addEventListener('dragover', e => e.preventDefault());
+  addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; ov.classList.remove('on') } });
+  addEventListener('drop', e => { e.preventDefault(); depth = 0; ov.classList.remove('on'); take(e.dataTransfer.files[0]) });
+  addEventListener('paste', e => { if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; const it = [...e.clipboardData.items].find(i => i.kind == 'file'); if (it) take(it.getAsFile()) });
+
+  AT.translate();
+})();
+</script>
+</body>
+</html>

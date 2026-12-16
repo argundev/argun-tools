@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meme Generator & Image Captions · Argun Tools</title>
+<meta name="description" content="Add bold top and bottom captions to any image — classic meme style or clean modern captions. Download as PNG or JPG.">
+<meta property="og:title" content="Meme Generator & Image Captions · Argun Tools">
+<meta property="og:description" content="Add bold top and bottom captions to any image — classic meme style or clean modern captions. Download as PNG or JPG.">
+<meta property="og:url" content="https://tools.argun.dev/caption/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="caption">
+<main class="tool"><div class="app">
+<div class="cols side">
+  <div class="stack"><div id="drop"></div><div class="view checker" id="view" hidden style="padding:14px"><canvas id="cv" style="max-height:66vh"></canvas></div></div>
+  <div class="panel stack">
+    <label class="f"><span>Top text</span><input class="in" id="top" value="When the tool"></label>
+    <label class="f"><span>Bottom text</span><input class="in" id="bot" value="Actually works"></label>
+    <div class="f"><span>Style</span><div class="seg full" id="st" data-v="meme"><button data-v="meme">Classic</button><button data-v="clean">Clean</button><button data-v="bar">Bars</button></div></div>
+    <label class="f"><span>Size <b id="zv"></b></span><input type="range" id="z" min="4" max="20" value="10"></label>
+    <label class="check"><input type="checkbox" id="up" checked>UPPERCASE</label>
+    <button class="btn pri wide" id="dl" disabled>Download</button>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, seg, loadImage, canvas, toBlob, download, base } = UI;
+let img, name;
+const st = seg($('#st'), draw);
+UI.drop($('#drop'), { accept: 'image/*', title: 'Drop an image', async onFiles([f]) { img = await loadImage(f); name = base(f.name); $('#drop').hidden = true; $('#view').hidden = false; $('#dl').disabled = false; draw() } });
+document.querySelector('.app').addEventListener('input', draw);
+function wrap(x, t, max) { const w = t.split(' '), L = []; let l = ''; w.forEach(s => { const tt = l ? l + ' ' + s : s; if (x.measureText(tt).width > max && l) { L.push(l); l = s } else l = tt }); if (l) L.push(l); return L }
+function render() {
+  const s = st.get(), W = img.naturalWidth, fs = Math.round(W * +$('#z').value / 100), pad = fs * .5;
+  const c = canvas(W, img.naturalHeight), x = c.getContext('2d');
+  x.font = s == 'meme' ? `900 ${fs}px Impact, "Anton", "Arial Black", sans-serif` : `700 ${fs}px Geist, system-ui, sans-serif`;
+  const tx = t => $('#up').checked ? t.toLocaleUpperCase(UI.lang == 'tr' ? 'tr' : undefined) : t;
+  const T = wrap(x, tx($('#top').value), W - pad * 2), B = wrap(x, tx($('#bot').value), W - pad * 2), lh = fs * 1.12;
+  let oy = 0, H = img.naturalHeight;
+  if (s == 'bar') { const th = T.length ? T.length * lh + pad * 2 : 0, bh = B.length ? B.length * lh + pad * 2 : 0; c.height = H + th + bh; oy = th; x.fillStyle = '#fff'; x.fillRect(0, 0, W, c.height); x.font = `700 ${fs}px Geist, system-ui, sans-serif` }
+  x.drawImage(img, 0, oy);
+  x.textAlign = 'center'; x.textBaseline = 'top';
+  const put = (L, y0) => L.forEach((l, i) => { const y = y0 + i * lh; if (s == 'meme') { x.lineJoin = 'round'; x.lineWidth = fs * .14; x.strokeStyle = '#000'; x.strokeText(l, W / 2, y); x.fillStyle = '#fff'; x.fillText(l, W / 2, y) } else if (s == 'clean') { x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * .3; x.fillStyle = '#fff'; x.fillText(l, W / 2, y); x.shadowBlur = 0 } else { x.fillStyle = '#111'; x.fillText(l, W / 2, y) } });
+  if (s == 'bar') { put(T, pad); put(B, oy + H + pad) } else { put(T, pad); put(B, c.height - pad - B.length * lh) }
+  return c;
+}
+function draw() { $('#zv').textContent = $('#z').value; if (!img) return; const c = render(), cv = $('#cv'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0) }
+$('#dl').onclick = async () => download(await toBlob(render(), 'image/jpeg', .92), name + '-meme.jpg');
+})();
+</script>
+</body>
+</html>

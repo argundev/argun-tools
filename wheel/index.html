@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spin the Wheel · Argun Tools</title>
+<meta name="description" content="Random wheel spinner: add your options, spin and let the wheel decide. Great for giveaways, classrooms and decisions.">
+<meta property="og:title" content="Spin the Wheel · Argun Tools">
+<meta property="og:description" content="Random wheel spinner: add your options, spin and let the wheel decide. Great for giveaways, classrooms and decisions.">
+<meta property="og:url" content="https://tools.argun.dev/wheel/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="wheel">
+<main class="tool"><div class="app">
+<div class="cols side">
+  <div class="panel" style="display:grid;place-items:center;padding:20px">
+    <div style="position:relative;width:min(520px,86vw)">
+      <canvas id="cv" width="1040" height="1040" style="width:100%;display:block"></canvas>
+      <div style="position:absolute;top:50%;right:-6px;transform:translateY(-50%);width:0;height:0;border-top:16px solid transparent;border-bottom:16px solid transparent;border-right:30px solid var(--fg);filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))"></div>
+      <button id="spin" style="position:absolute;inset:0;margin:auto;width:96px;height:96px;border-radius:50%;background:var(--fg);color:var(--bg);font-weight:700;font-size:16px;box-shadow:0 10px 30px -10px rgba(0,0,0,.6);transition:transform .3s var(--spring)">SPIN</button>
+    </div>
+    <div id="res" style="margin-top:18px;font-size:clamp(22px,3vw,30px);font-weight:650;letter-spacing:-.03em;min-height:40px"></div>
+  </div>
+  <div class="panel stack">
+    <label class="f"><span>Options — one per line</span><textarea class="in" id="opts" style="min-height:280px">Pizza
+Sushi
+Burger
+Kebab
+Salad
+Tacos</textarea></label>
+    <label class="check"><input type="checkbox" id="rm">Remove the winner after each spin</label>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, store } = UI;
+const cv = $('#cv'), x = cv.getContext('2d'), C = ['#8b5cf6', '#ec4899', '#f43f5e', '#fb923c', '#f59e0b', '#84cc16', '#10b981', '#06b6d4', '#3b82f6', '#6366f1'];
+let rot = 0, spinning = false;
+$('#opts').value = store.get('wheel', $('#opts').value);
+const opts = () => $('#opts').value.split('\n').map(s => s.trim()).filter(Boolean);
+function draw() {
+  const o = opts(), n = Math.max(1, o.length), R = 510, a = 2 * Math.PI / n;
+  x.clearRect(0, 0, 1040, 1040); x.save(); x.translate(520, 520); x.rotate(rot);
+  o.forEach((s, i) => { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, i * a, (i + 1) * a); x.fillStyle = C[i % C.length]; x.fill(); x.save(); x.rotate(i * a + a / 2); x.fillStyle = '#fff'; x.font = `600 ${Math.max(22, Math.min(44, 300 / n + 14))}px Geist, system-ui`; x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(s.length > 18 ? s.slice(0, 17) + '…' : s, R - 34, 0); x.restore() });
+  if (!o.length) { x.beginPath(); x.arc(0, 0, R, 0, 7); x.fillStyle = '#ddd'; x.fill() }
+  x.restore(); x.beginPath(); x.arc(520, 520, 512, 0, 7); x.lineWidth = 8; x.strokeStyle = 'rgba(255,255,255,.8)'; x.stroke();
+}
+$('#opts').oninput = () => { store.set('wheel', $('#opts').value); draw() };
+$('#spin').onclick = () => {
+  const o = opts(); if (spinning || o.length < 2) return; spinning = true; $('#res').textContent = '';
+  const r = new Uint32Array(1); crypto.getRandomValues(r);
+  const from = rot, to = rot + 2 * Math.PI * (6 + r[0] / 2 ** 32 * 2), dur = 5200, t0 = performance.now();
+  (function f(t) { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 4); rot = from + (to - from) * e; draw(); if (p < 1) requestAnimationFrame(f); else {
+    spinning = false; const a = 2 * Math.PI / o.length, ang = ((-rot) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), i = Math.floor(ang / a) % o.length;
+    $('#res').textContent = '🎉 ' + o[i]; $('#res').animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+    if ($('#rm').checked) { const L = o.slice(); L.splice(i, 1); setTimeout(() => { $('#opts').value = L.join('\n'); $('#opts').oninput() }, 1500) }
+  } })(t0);
+};
+draw();
+})();
+</script>
+</body>
+</html>

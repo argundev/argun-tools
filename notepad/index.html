@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Online Notepad · Argun Tools</title>
+<meta name="description" content="A distraction-free online notepad that saves automatically in your browser. Multiple notes, word count and download.">
+<meta property="og:title" content="Online Notepad · Argun Tools">
+<meta property="og:description" content="A distraction-free online notepad that saves automatically in your browser. Multiple notes, word count and download.">
+<meta property="og:url" content="https://tools.argun.dev/notepad/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="notepad">
+<main class="tool"><div class="app">
+<div class="cols side-l">
+  <div class="panel stack" style="gap:8px">
+    <button class="btn pri wide" id="new">+ New note</button>
+    <ul id="list" style="list-style:none;display:grid;gap:4px;max-height:60vh;overflow:auto"></ul>
+  </div>
+  <div class="panel stack" style="gap:10px">
+    <input class="in" id="ttl" placeholder="Title" style="font-size:20px;font-weight:600;border:0;background:none;padding:0 4px;height:44px">
+    <textarea class="in" id="body" placeholder="Start writing… everything is saved automatically." style="min-height:56vh;border:0;background:none;padding:4px;font-size:16.5px;line-height:1.7"></textarea>
+    <div class="row between"><span class="small muted" id="info"></span><div class="row" style="gap:4px"><button class="btn sm" id="dl">Download .txt</button><button class="btn sm" id="cp">Copy</button><button class="btn sm" id="del">Delete</button></div></div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, esc, store, download, copy } = UI;
+let notes = store.get('notes', null) || [{ id: Date.now(), t: '', b: '', u: Date.now() }], cur = notes[0].id;
+const save = () => store.set('notes', notes), get = () => notes.find(n => n.id == cur);
+function list() { notes.sort((a, b) => b.u - a.u); $('#list').innerHTML = notes.map(n => `<li><button data-id="${n.id}" style="width:100%;text-align:left;padding:9px 11px;border-radius:10px;${n.id == cur ? 'background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)' : ''}"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.t || n.b.split('\n')[0] || 'Untitled')}</b><span class="small muted">${new Date(n.u).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span></button></li>`).join('') }
+function open(id) { cur = id; const n = get(); $('#ttl').value = n.t; $('#body').value = n.b; info(); list() }
+function info() { const b = $('#body').value; $('#info').textContent = `${(b.match(/\S+/g) || []).length} words · ${b.length} characters · saved` }
+$('#ttl').oninput = $('#body').oninput = () => { const n = get(); n.t = $('#ttl').value; n.b = $('#body').value; n.u = Date.now(); save(); info(); list() };
+$('#list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) open(+b.dataset.id) };
+$('#new').onclick = () => { const n = { id: Date.now(), t: '', b: '', u: Date.now() }; notes.unshift(n); save(); open(n.id); $('#body').focus() };
+$('#del').onclick = () => { if (!confirm(UI.t('Delete this note?'))) return; notes = notes.filter(n => n.id != cur); if (!notes.length) notes = [{ id: Date.now(), t: '', b: '', u: Date.now() }]; save(); open(notes[0].id) };
+$('#dl').onclick = () => { const n = get(); download(new Blob([n.b], { type: 'text/plain' }), (n.t || 'note').replace(/[^\w\-ğüşıöçĞÜŞİÖÇ ]/g, '') + '.txt') };
+$('#cp').onclick = () => copy($('#body').value);
+open(cur);
+})();
+</script>
+</body>
+</html>

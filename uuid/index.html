@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>UUID Generator · Argun Tools</title>
+<meta name="description" content="Generate UUID v4 and time-ordered UUID v7, ULIDs and Nano IDs in bulk. Copy or download as a list. Cryptographically secure, in your browser.">
+<meta property="og:title" content="UUID Generator · Argun Tools">
+<meta property="og:description" content="Generate UUID v4 and time-ordered UUID v7, ULIDs and Nano IDs in bulk. Copy or download as a list. Cryptographically secure, in your browser.">
+<meta property="og:url" content="https://tools.argun.dev/uuid/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="uuid">
+<main class="tool"><div class="app">
+<div class="cols side-l">
+  <div class="panel stack">
+    <div class="f"><span>Type</span><div class="seg full" id="type" data-v="v4"><button data-v="v4">UUID v4</button><button data-v="v7">UUID v7</button><button data-v="ulid">ULID</button><button data-v="nano">Nano ID</button></div></div>
+    <label class="f"><span>How many <b id="nv"></b></span><input type="range" id="n" min="1" max="100" value="10"></label>
+    <label class="f" id="lenF" hidden><span>Length <b id="lv"></b></span><input type="range" id="len" min="6" max="36" value="21"></label>
+    <label class="check"><input type="checkbox" id="up">Uppercase</label>
+    <label class="check" id="hyF"><input type="checkbox" id="hy" checked>Hyphens</label>
+    <label class="check"><input type="checkbox" id="q">Wrap in quotes, comma separated</label>
+    <p class="note" id="about"></p>
+  </div>
+  <div class="panel stack" style="gap:10px">
+    <div class="row between"><h3 style="margin:0">Result</h3><div class="row" style="gap:4px"><button class="btn sm" id="re">Regenerate</button><button class="btn sm" id="dl">Download</button><button class="btn sm pri" id="cp">Copy all</button></div></div>
+    <div id="list" class="stack" style="gap:4px;max-height:66vh;overflow:auto"></div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, download, seg } = UI;
+const ABOUT = { v4: 'Fully random. The default choice for IDs.', v7: 'Starts with a millisecond timestamp, so IDs sort by creation time — great for database keys.', ulid: '26 characters, Crockford Base32, sortable by time.', nano: 'Short, URL-safe random IDs (A–Z, a–z, 0–9, _ -).' };
+const type = seg($('#type'), gen);
+const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+const fmt = b => { const h = hex(b); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}` };
+let lastMs = 0, seq = 0;
+function v7() {
+  const b = crypto.getRandomValues(new Uint8Array(16)); let ms = Date.now();
+  if (ms <= lastMs) { ms = lastMs; seq++ } else seq = 0; lastMs = ms;
+  for (let i = 0; i < 6; i++) b[i] = Math.floor(ms / 2 ** (8 * (5 - i))) & 255;
+  b[6] = 0x70 | (seq >> 8 & 0x0f); b[7] = seq & 255; b[8] = b[8] & 0x3f | 0x80; return fmt(b);
+}
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function ulid() { let ms = Date.now(), t = ''; for (let i = 0; i < 10; i++) { t = B32[ms % 32] + t; ms = Math.floor(ms / 32) } const r = crypto.getRandomValues(new Uint8Array(16)); return t + [...r].map(x => B32[x & 31]).join('') }
+const NA = 'useandom-26T198340PX75pxJACKVERYMINDBUSHWOLF_GQZbfghjklqvwyzrict';
+const nano = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => NA[x & 63]).join('');
+let cur = [];
+function gen() {
+  const t = type.get(), n = +$('#n').value;
+  $('#nv').textContent = n; $('#lv').textContent = $('#len').value; $('#lenF').hidden = t != 'nano'; $('#hyF').hidden = !['v4', 'v7'].includes(t); $('#about').textContent = ABOUT[t];
+  cur = Array.from({ length: n }, () => {
+    let s = t == 'v4' ? crypto.randomUUID() : t == 'v7' ? v7() : t == 'ulid' ? ulid() : nano(+$('#len').value);
+    if (['v4', 'v7'].includes(t)) { if (!$('#hy').checked) s = s.replace(/-/g, ''); if ($('#up').checked) s = s.toUpperCase() } else if ($('#up').checked && t == 'nano') s = s.toUpperCase();
+    return s;
+  });
+  $('#list').innerHTML = cur.map((s, i) => `<button class="out" data-i="${i}" style="text-align:left;cursor:pointer;min-height:0;padding:8px 12px">${s}</button>`).join('');
+}
+const text = () => $('#q').checked ? cur.map(s => `"${s}"`).join(',\n') : cur.join('\n');
+$('#list').onclick = e => { const b = e.target.closest('[data-i]'); if (b) copy(cur[+b.dataset.i]) };
+document.querySelector('.app').addEventListener('input', gen);
+$('#re').onclick = gen; $('#cp').onclick = () => copy(text(), cur.length + ' IDs copied');
+$('#dl').onclick = () => download(new Blob([text()], { type: 'text/plain' }), 'ids.txt');
+gen();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HTTP Status Codes · Argun Tools</title>
+<meta name="description" content="Every HTTP status code explained in plain words — 200, 301, 404, 500 and more. Search by number or meaning.">
+<meta property="og:title" content="HTTP Status Codes · Argun Tools">
+<meta property="og:description" content="Every HTTP status code explained in plain words — 200, 301, 404, 500 and more. Search by number or meaning.">
+<meta property="og:url" content="https://tools.argun.dev/http/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="http">
+<main class="tool"><div class="app">
+<div class="panel"><input class="in" id="q" placeholder="Search: 404, redirect, timeout…" style="height:50px;font-size:16px"></div>
+<div id="list" class="stack" style="margin-top:14px;gap:8px"></div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, esc } = UI;
+const C = [[100, 'Continue', 'The server got the request headers; the client should send the body.'], [101, 'Switching Protocols', 'The server is switching protocols, e.g. to WebSocket.'], [103, 'Early Hints', 'Preload hints sent before the final response.'],
+[200, 'OK', 'The request succeeded.'], [201, 'Created', 'A new resource was created.'], [202, 'Accepted', 'Accepted for processing, but not finished yet.'], [204, 'No Content', 'Success, with nothing to send back.'], [206, 'Partial Content', 'Part of a resource was returned (range request).'],
+[301, 'Moved Permanently', 'The URL has changed for good. Search engines move ranking to the new URL.'], [302, 'Found', 'Temporary redirect.'], [303, 'See Other', 'Go to another URL with GET (often after a form post).'], [304, 'Not Modified', 'The cached version is still valid.'], [307, 'Temporary Redirect', 'Temporary redirect that keeps the request method.'], [308, 'Permanent Redirect', 'Permanent redirect that keeps the request method.'],
+[400, 'Bad Request', 'The request is malformed or invalid.'], [401, 'Unauthorized', 'Authentication is required or failed.'], [402, 'Payment Required', 'Reserved; sometimes used for paywalls.'], [403, 'Forbidden', 'You are not allowed to access this.'], [404, 'Not Found', 'Nothing exists at this URL.'], [405, 'Method Not Allowed', 'This HTTP method is not supported here.'], [406, 'Not Acceptable', 'No content matching the Accept headers.'], [408, 'Request Timeout', 'The client took too long to send the request.'], [409, 'Conflict', 'The request conflicts with the current state.'], [410, 'Gone', 'The resource was deleted permanently.'], [411, 'Length Required', 'Content-Length header is missing.'], [412, 'Precondition Failed', 'A conditional header did not match.'], [413, 'Content Too Large', 'The request body is too big.'], [414, 'URI Too Long', 'The URL is too long.'], [415, 'Unsupported Media Type', 'The body format is not supported.'], [418, "I'm a teapot", 'An April Fools’ joke from 1998.'], [422, 'Unprocessable Content', 'Well-formed, but semantically invalid (validation errors).'], [425, 'Too Early', 'Risk of a replayed request.'], [426, 'Upgrade Required', 'Switch to a different protocol.'], [428, 'Precondition Required', 'The request must be conditional.'], [429, 'Too Many Requests', 'Rate limit hit — slow down.'], [431, 'Request Header Fields Too Large', 'Headers are too big.'], [451, 'Unavailable For Legal Reasons', 'Blocked for legal reasons.'],
+[500, 'Internal Server Error', 'Something broke on the server.'], [501, 'Not Implemented', 'The server does not support this feature.'], [502, 'Bad Gateway', 'An upstream server sent an invalid response.'], [503, 'Service Unavailable', 'The server is overloaded or down for maintenance.'], [504, 'Gateway Timeout', 'An upstream server took too long.'], [505, 'HTTP Version Not Supported', 'The HTTP version is not supported.'], [507, 'Insufficient Storage', 'The server is out of space.'], [508, 'Loop Detected', 'An infinite loop was detected.'], [511, 'Network Authentication Required', 'Log in to the network (e.g. hotel Wi-Fi).']];
+const G = { 1: 'Informational', 2: 'Success', 3: 'Redirect', 4: 'Client error', 5: 'Server error' };
+function run() { const s = $('#q').value.trim().toLowerCase(); $('#list').innerHTML = C.filter(c => !s || (c.join(' ') + ' ' + G[String(c[0])[0]] + ' ' + UI.t(c[1]) + ' ' + UI.t(c[2])).toLowerCase().includes(s)).map(([n, a, b]) => `<div class="panel row" style="flex-wrap:nowrap;gap:16px;padding:14px 18px"><b class="mono" style="font-size:24px;letter-spacing:-.04em;width:62px;flex:none">${n}</b><div class="grow"><b>${a}</b><span class="small muted" style="margin-left:8px">${G[String(n)[0]]}</span><p class="small muted" style="margin-top:2px">${b}</p></div></div>`).join('') || `<p class="note">${UI.t('No match')}</p>` }
+$('#q').oninput = run; run();
+})();
+</script>
+</body>
+</html>

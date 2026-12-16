@@ -1,0 +1,126 @@
+/* Home: "Argun's body" — the page top is Argun himself: black body, giant cream eye, orange cheeks, belt. */
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3.4vw,36px)}
+
+/* header sits on Argun's black body */
+body.home .top{--ink:#FBEDE0;--cream:#121212;--paper:#1f1c1a;--edge:#FBEDE0;--ink-2:#c9bcb1;background:#121212;color:#FBEDE0;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.home .top .strip{display:none}
+body.home .top .lmark{border-color:#121212}
+
+/* ---------- hero ---------- */
+.eyehero{position:relative;background:#121212;color:#FBEDE0;border-radius:0 0 clamp(34px,6vw,72px) clamp(34px,6vw,72px);padding:clamp(20px,4vw,48px) 0 clamp(64px,8vw,96px);overflow:hidden;
+  background-image:radial-gradient(rgba(251,237,224,.05) 1.2px,transparent 1.2px);background-size:22px 22px}
+.eh-in{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3.4vw,36px);display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(20px,4vw,48px);align-items:center}
+.hero-txt{animation:in .6s var(--ease) both}
+.eyehero .chip.hot{border-color:#FBEDE0}
+.eyehero h1{margin-top:20px;font-size:clamp(2.6rem,6.6vw,5rem);font-weight:800;line-height:.98;letter-spacing:-.04em;color:#FBEDE0}
+.eyehero h1 span{color:#FF4A1C}
+.eyehero p{margin-top:18px;color:rgba(251,237,224,.72);font-size:clamp(1rem,1.4vw,1.12rem);max-width:520px}
+.sbox{margin-top:26px;max-width:560px;display:flex;align-items:center;gap:10px;height:60px;padding:0 10px 0 18px;background:#FBEDE0;color:#121212;border-radius:999px;box-shadow:0 0 0 0 rgba(255,74,28,.0);transition:box-shadow .2s,transform .2s}
+.sbox:focus-within{box-shadow:0 0 0 5px rgba(255,74,28,.55);transform:translateY(-1px)}
+.sbox .ico{color:#FF4A1C;width:22px;height:22px;stroke-width:2.6}
+.sbox input{flex:1;min-width:0;outline:none;font:650 17px/1.2 var(--head);color:#121212}
+.sbox input::placeholder{color:#8a7d72}
+.sbox kbd{font:600 11px/1 var(--mono);border-radius:999px;padding:5px 9px;background:#121212;color:#FBEDE0}
+.pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:18px}
+.pills button{font:700 .78rem/1 var(--head);letter-spacing:.02em;padding:.66em 1em;border-radius:999px;border:1.5px solid rgba(251,237,224,.35);color:#FBEDE0;transition:background .15s,color .15s,border-color .15s}
+.pills button sup{font:600 .62rem/1 var(--mono);margin-left:4px;opacity:.6}
+.pills button:hover{border-color:#FBEDE0}
+.pills button.on{background:#FF4A1C;border-color:#FF4A1C;color:#fff}
+.recent{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;font:600 12.5px/1 var(--head);color:rgba(251,237,224,.6);align-items:center}
+.recent a{display:inline-flex;align-items:center;gap:6px;padding:4px 11px 4px 4px;border-radius:999px;background:rgba(251,237,224,.08);color:#FBEDE0;transition:background .15s}
+.recent a:hover{background:rgba(251,237,224,.16)}
+.recent a i{width:22px;height:22px;border-radius:50%;background:#FF4A1C;color:#fff;display:grid;place-items:center}
+.recent a .ico{width:13px;height:13px;stroke-width:2.4}
+
+/* the giant eye */
+.eyecol{position:relative;display:grid;place-items:center;padding-top:64px;animation:in .7s .08s var(--ease) both}
+.bigeye{display:block;width:min(100%,400px);aspect-ratio:470/445;background:none;border:0;cursor:pointer}
+.bigeye svg{width:100%;height:100%;overflow:visible}
+.bigeye .lid{transform-box:fill-box;transform-origin:center;transition:transform .09s ease-in}
+.bigeye.blink .lid{transform:scaleY(.06)}
+.bigeye #pupil{transition:transform .18s ease-out,opacity .2s}
+.bigeye #happy,.bigeye #think{transition:opacity .2s}
+.bigeye .tipglow{animation:blink 2.4s steps(1) infinite}
+.bigeye.boing svg{animation:boing .5s var(--spring)}
+@keyframes boing{30%{transform:scale(.94,1.05)}60%{transform:scale(1.04,.96)}}
+.eyecol .bubble{position:absolute;top:0;left:2%;z-index:2;background:#FBEDE0;color:#121212;border-color:#FBEDE0;box-shadow:0 4px 0 #FF4A1C;max-width:250px}
+.eyecol .bubble::after{background:#FBEDE0;border-color:#FBEDE0;left:auto;right:30px}
+
+/* Argun's belt runs along the bottom of the hero */
+.belt{position:absolute;left:clamp(16px,4vw,48px);right:clamp(16px,4vw,48px);bottom:clamp(26px,3.5vw,40px);display:flex;align-items:center}
+.belt span{flex:1;height:5px;background:#FBEDE0;border-radius:3px}
+.belt i{width:20px;height:20px;border-radius:50%;background:#FF4A1C;flex:none}
+
+/* ---------- tool sections ---------- */
+#tools{padding-top:clamp(28px,4vw,48px)}
+.sec{margin-top:clamp(40px,5vw,64px);scroll-margin-top:90px}
+.sec header{display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:16px;margin-bottom:20px}
+.sec .num{font:800 clamp(3.2rem,6vw,4.6rem)/.8 var(--head);letter-spacing:-.05em;color:var(--orange)}
+.sec h2{font-size:clamp(1.6rem,2.8vw,2.2rem);font-weight:800;line-height:1}
+.sec h2 small{display:block;font:600 .9rem/1.3 var(--sans);color:var(--ink-2);letter-spacing:0;margin-top:6px}
+.sec .cnt{font:700 .72rem/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding-bottom:4px}
+
+/* soft cards (home only) — hover turns them into Argun: black with an orange cheek */
+.sec .tile{border:0;box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 8%,transparent),0 14px 30px -20px rgba(18,18,18,.45);border-radius:26px;transition:background .2s,color .2s,transform .25s var(--spring),box-shadow .2s}
+.sec .tile:hover{background:#121212;color:#FBEDE0;transform:translateY(-4px) rotate(-.6deg);box-shadow:0 20px 34px -18px rgba(18,18,18,.55)}
+.sec .tile:active{transform:scale(.97)}
+.sec .tile .ti{border:0;box-shadow:none;border-radius:50%;background:var(--orange-2);width:50px;height:50px}
+.sec .tile:hover .ti{background:#FBEDE0;color:#121212;transform:none}
+.sec .tile:hover .ti .ico{color:#121212}
+.sec .tile .tg{border:0;border-radius:50%;background:#FF4A1C;color:#fff}
+.sec .tile:hover small{color:rgba(251,237,224,.65)}
+.sec .tile:hover .tn{color:#FF4A1C}
+.tiles li{opacity:0;transform:translateY(12px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.tiles li.seen{opacity:1;transform:none}
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 0 20px;text-align:center}
+.empty p{font:750 1.3rem/1.2 var(--head)}
+.empty a{color:var(--orange);font-weight:700}
+
+/* ---------- drop band: a slice of Argun ---------- */
+.dstrip{margin-top:clamp(48px,7vw,80px);display:flex;align-items:center;gap:18px;padding:18px 24px;cursor:pointer;background:#121212!important;color:#FBEDE0;border:0!important;border-radius:999px!important;box-shadow:0 14px 30px -18px rgba(18,18,18,.6)!important;transition:transform .2s var(--spring)}
+.dstrip:hover{transform:translateY(-3px)}
+.dstrip .dsa{flex:none;background:#FBEDE0;border-radius:50%;padding:4px 6px 0}
+.dstrip .dsa .argun{filter:none!important}
+.dstrip b{display:block;font:750 1.1rem/1.2 var(--head)}
+.dstrip small{color:rgba(251,237,224,.65);font-size:13.5px}
+.dstrip .got{display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:1}
+.dstrip .got img{width:54px;height:54px;object-fit:cover;border-radius:50%;border:2px solid #FBEDE0}
+.dstrip .sug{display:flex;gap:6px;flex-wrap:wrap}
+.dstrip .sug a{height:34px;display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 9px;border-radius:999px;background:rgba(251,237,224,.1);font:650 13px/1 var(--head);transition:background .15s}
+.dstrip .sug a:hover{background:#FF4A1C;color:#fff}
+.dstrip .sug .ico{width:14px;height:14px}
+.dragov{position:fixed;inset:12px;z-index:80;border-radius:40px;background:rgba(18,18,18,.92);color:#FBEDE0;display:grid;place-items:center;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+.dragov.on{opacity:1}
+.dragov b{display:block;margin-top:10px;font:800 clamp(2rem,5vw,3.4rem)/1 var(--head)}
+.dragov .argun{margin:0 auto;filter:drop-shadow(1.5px 0 0 #FBEDE0) drop-shadow(-1.5px 0 0 #FBEDE0) drop-shadow(0 1.5px 0 #FBEDE0) drop-shadow(0 -1.5px 0 #FBEDE0)}
+
+/* dark mode: the page is already black up top; keep the cards readable */
+:root[data-theme=dark] .sec .tile{box-shadow:0 0 0 1.5px var(--line)}
+:root[data-theme=dark] .sec .tile:hover{background:#FBEDE0;color:#121212}
+:root[data-theme=dark] .sec .tile:hover small{color:#4a4440}
+:root[data-theme=dark] .sec .tile:hover .ti{background:#121212;color:#FBEDE0}
+:root[data-theme=dark] .sec .tile:hover .ti .ico{color:#FBEDE0}
+:root[data-theme=dark] .eyehero{box-shadow:0 0 0 2px #FBEDE0}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]) .sec .tile{box-shadow:0 0 0 1.5px var(--line)}
+  :root:not([data-theme=light]) .sec .tile:hover{background:#FBEDE0;color:#121212}
+  :root:not([data-theme=light]) .sec .tile:hover small{color:#4a4440}
+  :root:not([data-theme=light]) .sec .tile:hover .ti{background:#121212;color:#FBEDE0}
+  :root:not([data-theme=light]) .sec .tile:hover .ti .ico{color:#FBEDE0}
+  :root:not([data-theme=light]) .eyehero{box-shadow:0 0 0 2px #FBEDE0}
+}
+
+@media (max-width:860px){
+  .eh-in{grid-template-columns:1fr}
+  .eyecol{order:-1}
+  .bigeye{width:min(70vw,280px)}
+  .eyecol{padding-top:54px}
+  .eyecol .bubble{left:50%;transform:translateX(-50%);top:0;max-width:240px;font-size:13px;text-align:center}
+  .eyecol .bubble::after{right:auto;left:calc(50% - 7px)}
+}
+@media (max-width:560px){
+  .sec header{grid-template-columns:auto 1fr}
+  .sec .cnt{display:none}
+  .sbox kbd{display:none}
+  .dstrip{flex-wrap:wrap;border-radius:28px!important}
+}

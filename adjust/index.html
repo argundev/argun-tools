@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Photo Filters & Adjustments · Argun Tools</title>
+<meta name="description" content="Adjust brightness, contrast, saturation, warmth and blur, or apply one-click looks like Vivid, Mono and Vintage.">
+<meta property="og:title" content="Photo Filters & Adjustments · Argun Tools">
+<meta property="og:description" content="Adjust brightness, contrast, saturation, warmth and blur, or apply one-click looks like Vivid, Mono and Vintage.">
+<meta property="og:url" content="https://tools.argun.dev/adjust/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="adjust">
+<main class="tool"><div class="app">
+<div id="drop"></div>
+<div id="work" hidden>
+  <div class="cols side">
+    <div class="stack">
+      <div class="view checker" style="padding:14px"><canvas id="cv" style="max-height:66vh"></canvas></div>
+      <div class="row" id="looks" style="gap:8px;overflow-x:auto;padding-bottom:4px"></div>
+    </div>
+    <div class="stack">
+      <div class="panel stack" id="sl"></div>
+      <div class="panel stack" style="gap:8px"><button class="btn pri wide" id="dl">Download</button><div class="row"><button class="btn grow" id="hold">Hold to compare</button><button class="btn grow" id="rst">Reset</button></div><button class="btn wide" id="new">New image</button></div>
+    </div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, $$, loadImage, canvas, toBlob, download, base, toast } = UI;
+const S = [['brightness', 'Brightness', 0, 200, 100, '%'], ['contrast', 'Contrast', 0, 200, 100, '%'], ['saturate', 'Saturation', 0, 300, 100, '%'], ['warm', 'Warmth', -100, 100, 0, ''], ['hue-rotate', 'Hue', -180, 180, 0, 'deg'], ['sepia', 'Sepia', 0, 100, 0, '%'], ['grayscale', 'Grayscale', 0, 100, 0, '%'], ['blur', 'Blur', 0, 20, 0, 'px'], ['vig', 'Vignette', 0, 100, 0, '']];
+const LOOKS = { Original: {}, Vivid: { contrast: 115, saturate: 150 }, Mono: { grayscale: 100, contrast: 120 }, Warm: { warm: 45, saturate: 115 }, Cool: { warm: -45, brightness: 105 }, Vintage: { sepia: 45, contrast: 90, saturate: 80, vig: 45 }, Fade: { contrast: 80, brightness: 112, saturate: 80 }, Drama: { contrast: 145, brightness: 92, vig: 60 }, Noir: { grayscale: 100, contrast: 160, brightness: 90, vig: 50 } };
+let img, name, type, prevImg;
+const cv = $('#cv'), x = cv.getContext('2d');
+$('#sl').innerHTML = S.map(([k, l, a, b, d]) => `<label class="f"><span>${l} <b data-v="${k}">${d}</b></span><input type="range" data-k="${k}" min="${a}" max="${b}" value="${d}"></label>`).join('');
+const val = () => Object.fromEntries(S.map(([k]) => [k, +$(`[data-k="${k}"]`).value]));
+const filt = v => S.filter(([k]) => !['warm', 'vig'].includes(k)).map(([k, , , , , u]) => `${k}(${v[k] * (k == 'blur' ? 1 : 1)}${u})`).join(' ') + (v.warm > 0 ? ` sepia(${v.warm * .3}%) saturate(${100 + v.warm * .4}%)` : v.warm < 0 ? ` hue-rotate(${v.warm * .15}deg) saturate(${100 + v.warm * .2}%)` : '');
+function paint(ctx, im, W, H, v, scale = 1) {
+  ctx.filter = filt({ ...v, blur: v.blur * scale }); ctx.drawImage(im, 0, 0, W, H); ctx.filter = 'none';
+  if (v.warm < 0) { ctx.fillStyle = `rgba(40,110,255,${-v.warm / 900})`; ctx.globalCompositeOperation = 'soft-light'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over' }
+  if (v.vig) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.hypot(W, H) / 2); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${v.vig / 100 * .8})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
+}
+function draw(orig) { if (!prevImg) return; const v = orig ? Object.fromEntries(S.map(s => [s[0], s[4]])) : val(); $$('[data-v]').forEach(b => b.textContent = v[b.dataset.v]); paint(x, prevImg, cv.width, cv.height, v, cv.width / img.naturalWidth) }
+UI.drop($('#drop'), { accept: 'image/*', title: 'Drop a photo', async onFiles([f]) {
+  try { img = await loadImage(f) } catch (e) { return toast(e.message) } name = base(f.name); type = f.type == 'image/png' ? 'image/png' : 'image/jpeg';
+  const s = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight)); cv.width = img.naturalWidth * s; cv.height = img.naturalHeight * s; prevImg = img;
+  const th = canvas(120, 120 * img.naturalHeight / img.naturalWidth);
+  $('#looks').innerHTML = Object.entries(LOOKS).map(([n, l]) => { const v = Object.fromEntries(S.map(s => [s[0], l[s[0]] ?? s[4]])); th.getContext('2d').clearRect(0, 0, th.width, th.height); paint(th.getContext('2d'), img, th.width, th.height, v, th.width / img.naturalWidth); return `<button data-l="${n}" style="flex:none;text-align:center"><img src="${th.toDataURL('image/jpeg', .7)}" style="width:84px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block"><span class="small">${n}</span></button>` }).join('');
+  $('#drop').hidden = true; $('#work').hidden = false; draw();
+}});
+$('#looks').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; const l = LOOKS[b.dataset.l]; S.forEach(([k, , , , d]) => $(`[data-k="${k}"]`).value = l[k] ?? d); draw() };
+$('#sl').oninput = () => draw();
+$('#rst').onclick = () => { S.forEach(([k, , , , d]) => $(`[data-k="${k}"]`).value = d); draw() };
+$('#hold').onpointerdown = () => draw(true); $('#hold').onpointerup = $('#hold').onpointerleave = () => draw();
+$('#dl').onclick = async () => { const c = canvas(img.naturalWidth, img.naturalHeight); paint(c.getContext('2d'), img, c.width, c.height, val(), 1); download(await toBlob(c, type, .93), name + '-edited.' + (type == 'image/png' ? 'png' : 'jpg')) };
+$('#new').onclick = () => { $('#work').hidden = true; $('#drop').hidden = false };
+})();
+</script>
+</body>
+</html>

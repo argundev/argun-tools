@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Image to Vector — PNG/JPG to SVG Converter · Argun Tools</title>
+<meta name="description" content="Convert PNG and JPG logos, icons, drawings and photos into clean, scalable SVG vectors. Colour separation plus ImageTracer curves — free, private, in your browser.">
+<meta property="og:title" content="Image to Vector — PNG/JPG to SVG Converter · Argun Tools">
+<meta property="og:description" content="Convert PNG and JPG logos, icons, drawings and photos into clean, scalable SVG vectors. Colour separation plus ImageTracer curves — free, private, in your browser.">
+<meta property="og:url" content="https://tools.argun.dev/vectorize/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="vectorize">
+<main class="tool"><div class="app">
+<div id="drop"></div>
+<div id="work" hidden>
+  <div class="cols side">
+    <div class="stack">
+      <div class="view checker" id="view" style="min-height:440px;position:relative;touch-action:none;user-select:none;padding:16px">
+        <div id="stage" style="position:relative;display:grid;max-width:100%">
+          <img id="svgimg" alt="" style="grid-area:1/1;max-height:66vh;max-width:100%;display:block">
+          <img id="orig" alt="" style="grid-area:1/1;max-height:66vh;width:100%;height:100%;object-fit:contain;clip-path:inset(0 100% 0 0)">
+          <div id="handle" style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--fg);cursor:ew-resize;opacity:0;transition:opacity .2s"><span style="position:absolute;top:50%;left:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-size:12px">⟷</span></div>
+        </div>
+        <div class="overlay" id="busy" hidden><div class="spinner"></div><span id="bmsg">Tracing…</span><div class="progress" style="width:180px"><i id="bar"></i></div></div>
+      </div>
+      <div class="row between"><span class="small muted" id="info"></span><div class="row"><label class="check small"><input type="checkbox" id="cmp">Compare with original</label><div class="seg" id="bgv" data-v="checker"><button data-v="checker" title="Checker">▦</button><button data-v="white" title="White">□</button><button data-v="black" title="Black">■</button></div></div></div>
+      <div class="panel" id="palP" hidden><h3>Colours <span class="small muted" style="font-weight:400">Click a colour to remove it</span></h3><div id="pal" class="row" style="gap:6px"></div></div>
+    </div>
+    <div class="stack">
+      <div class="panel stack">
+        <div class="f"><span>Preset</span><div class="seg full" id="pre" data-v="logo" style="flex-wrap:wrap"><button data-v="logo">Logo</button><button data-v="art">Illustration</button><button data-v="photo">Photo</button><button data-v="bw">B&amp;W</button></div></div>
+        <p class="small muted" id="pinfo"></p>
+        <label class="f" id="kF"><span>Colours <b id="v1"></b></span><input type="range" id="k" min="1" max="32" value="1"></label>
+        <div id="bwO" class="stack" hidden>
+          <label class="f"><span>Threshold <b id="v6"></b></span><input type="range" id="th" min="10" max="245" value="128"></label>
+          <label class="check"><input type="checkbox" id="inv">Invert</label>
+        </div>
+        <label class="f"><span>Remove specks <b id="v3"></b></span><input type="range" id="fs" min="0" max="200" value="8"></label>
+        <label class="f"><span>Smoothness <b id="v4"></b></span><input type="range" id="sm" min="0" max="100" value="75"></label>
+        <label class="f"><span>Accuracy <b id="v2"></b></span><input type="range" id="acc" min="0" max="100" value="70"></label>
+        <label class="check"><input type="checkbox" id="nobg" checked>Transparent background</label>
+        <div class="f"><span>Resolution</span><div class="seg full" id="res" data-v="1100"><button data-v="700">Fast</button><button data-v="1100">High</button><button data-v="1600">Max</button></div></div>
+      </div>
+      <div class="panel stack" style="gap:8px"><button class="btn pri wide" id="dl" disabled>Download SVG</button><div class="row"><button class="btn grow" id="cps" disabled>Copy SVG</button><button class="btn grow" id="png" disabled>PNG ×4</button></div><button class="btn wide" id="new">New image</button></div>
+      <p class="note">Colours are separated with k-means clustering and every colour layer is traced with <b>ImageTracer</b>, an open-source (public domain) vectoriser. Layers are stacked so shapes meet without gaps. Everything runs on your device.</p>
+    </div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script><script src="../assets/vendor/imagetracer.js"></script>
+<script>
+(() => {
+const { $, seg, loadImage, canvas, download, copy, bytes, base, toast, toBlob, t } = UI;
+let img, svg = '', name, timer, run_id = 0, Q = null, off = new Set();
+const PRE = {
+  logo: { k: 1, fs: 8, sm: 75, acc: 70, nobg: 1, i: 'Logos and icons: flat colours, crisp shapes.' },
+  art: { k: 1, fs: 6, sm: 70, acc: 75, nobg: 0, i: 'Illustrations and drawings with more colours.' },
+  photo: { k: 20, fs: 14, sm: 60, acc: 60, nobg: 0, den: 1, i: 'Photos become a posterised vector artwork.' },
+  bw: { fs: 6, sm: 80, acc: 80, th: 128, nobg: 0, i: 'Black & white: signatures, stamps, text and line art.' },
+};
+const apply = p => { const o = PRE[p]; ['k', 'fs', 'sm', 'acc', 'th'].forEach(k => o[k] != null && ($('#' + k).value = o[k])); $('#nobg').checked = !!o.nobg; Q = null; off.clear(); ui(); run() };
+const pre = seg($('#pre'), apply);
+const res = seg($('#res'), () => { Q = null; off.clear(); run() });
+seg($('#bgv'), v => { $('#view').classList.toggle('checker', v == 'checker'); $('#view').style.background = v == 'white' ? '#fff' : v == 'black' ? '#000' : '' });
+function ui() { const bw = pre.get() == 'bw'; $('#kF').hidden = bw; $('#bwO').hidden = !bw; $('#pinfo').textContent = t(PRE[pre.get()].i); $('#v1').textContent = $('#k').value == 1 ? t('Auto') : $('#k').value; $('#v2').textContent = $('#acc').value; $('#v3').textContent = $('#fs').value; $('#v4').textContent = $('#sm').value; $('#v6').textContent = $('#th').value }
+UI.drop($('#drop'), { accept: 'image/*', title: 'Drop a logo, drawing or photo', hint: 'PNG or JPG · paste with ⌘V', async onFiles([f]) { try { img = await loadImage(f) } catch (e) { return toast(e.message) } name = base(f.name); $('#orig').src = img.src; $('#drop').hidden = true; $('#work').hidden = false; Q = null; off.clear(); ui(); run() } });
+$('#new').onclick = () => { $('#work').hidden = true; $('#drop').hidden = false };
+document.querySelector('.app').addEventListener('input', e => { const id = e.target.id; if (!['k', 'fs', 'sm', 'acc', 'th', 'inv', 'nobg'].includes(id)) return; if (['k', 'th', 'inv', 'nobg'].includes(id)) { Q = null; off.clear() } ui(); clearTimeout(timer); timer = setTimeout(run, 300) });
+const tick = () => new Promise(r => setTimeout(r, 0));
+const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+
+// sRGB -> CIELAB (perceptual distances)
+const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, fl = v => v > .008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116;
+const LUT = new Float32Array(256).map((_, i) => lin(i));
+function lab(r, g, b) { r = LUT[r]; g = LUT[g]; b = LUT[b]; const x = fl((r * .4124 + g * .3576 + b * .1805) / .95047), y = fl(r * .2126 + g * .7152 + b * .0722), z = fl((r * .0193 + g * .1192 + b * .9505) / 1.08883); return [116 * y - 16, 500 * (x - y), 200 * (y - z)] }
+function labToRGB([l, a, b]) { const y = (l + 16) / 116, x = a / 500 + y, z = y - b / 200, f = v => v ** 3 > .008856 ? v ** 3 : (v - 16 / 116) / 7.787, X = f(x) * .95047, Y = f(y), Z = f(z) * 1.08883, g = v => 255 * Math.max(0, Math.min(1, v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055)); return [g(X * 3.2406 - Y * 1.5372 - Z * .4986), g(-X * .9689 + Y * 1.8758 + Z * .0415), g(X * .0557 - Y * .204 + Z * 1.057)] }
+// edge-preserving 3x3 median (for photos)
+function median(d) {
+  const W = d.width, H = d.height, s = d.data, o = new Uint8ClampedArray(s), v = new Array(9);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) for (let c = 0; c < 3; c++) { let k = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) v[k++] = s[((y + j) * W + x + i) * 4 + c]; v.sort((a, b) => a - b); o[(y * W + x) * 4 + c] = v[4] }
+  return new ImageData(o, W, H);
+}
+// 1. resample (smooth upscale for small images, cap large ones)
+function sample() {
+  const L = +res.get(), long = Math.max(img.naturalWidth, img.naturalHeight), s = Math.min(L / long, 3);
+  const c = canvas(Math.max(1, Math.round(img.naturalWidth * s)), Math.max(1, Math.round(img.naturalHeight * s))), x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+  return x.getImageData(0, 0, c.width, c.height);
+}
+// 2. colour quantisation: k-means++ in RGB, merge near-duplicates, label every pixel
+function quantize(d, K) {
+  const px = d.data, N = d.width * d.height, step = Math.max(1, Math.floor(N / 40000)), S = [];
+  const Wd = d.width, flat = i => { const j = i * 4, r = j + 4, b = j + Wd * 4; if (r >= px.length || b >= px.length) return true; return Math.abs(px[j] - px[r]) + Math.abs(px[j + 1] - px[r + 1]) + Math.abs(px[j + 2] - px[r + 2]) + Math.abs(px[j] - px[b]) + Math.abs(px[j + 1] - px[b + 1]) + Math.abs(px[j + 2] - px[b + 2]) < 36 };
+  // sample only flat areas so anti-aliased edge pixels don't become their own colours
+  for (let i = 0; i < N; i += step) if (px[i * 4 + 3] > 127 && flat(i)) S.push(lab(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]));
+  if (S.length < 50) for (let i = 0; i < N; i += step) if (px[i * 4 + 3] > 127) S.push(lab(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]));
+  if (!S.length) return null;
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; // ΔE² in Lab
+  const auto = K <= 1; if (auto) K = 16;
+  let C = [S[Math.floor(S.length / 2)]];
+  const dist = S.map(s => d2(s, C[0]));
+  while (C.length < Math.min(K, S.length)) { let r = Math.random() * dist.reduce((a, b) => a + b, 0), i = 0; while (r > dist[i] && i < dist.length - 1) r -= dist[i++]; const c = S[i]; C.push(c); for (let j = 0; j < S.length; j++) dist[j] = Math.min(dist[j], d2(S[j], c)) }
+  for (let it = 0; it < 14; it++) { const sum = C.map(() => [0, 0, 0, 0]); for (const s of S) { let b = 0, bd = Infinity; for (let j = 0; j < C.length; j++) { const v = d2(s, C[j]); if (v < bd) { bd = v; b = j } } const z = sum[b]; z[0] += s[0]; z[1] += s[1]; z[2] += s[2]; z[3]++ } C = C.map((c, j) => sum[j][3] ? [sum[j][0] / sum[j][3], sum[j][1] / sum[j][3], sum[j][2] / sum[j][3]] : c) }
+  // merge centres that are visually the same
+  // merge centres that look the same (ΔE < 6, or < 14 in auto mode), weighted by size
+  const cnt = C.map(() => 0); for (const s of S) { let b = 0, bd = Infinity; for (let j = 0; j < C.length; j++) { const v = d2(s, C[j]); if (v < bd) { bd = v; b = j } } cnt[b]++ }
+  if (auto) for (let j = C.length - 1; j >= 0; j--) if (cnt[j] < S.length * .002) { C.splice(j, 1); cnt.splice(j, 1) }
+  const lim = auto ? 14 * 14 : 36;
+  for (let merged = true; merged;) { merged = false; outer: for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) if (d2(C[i], C[j]) < lim) { const w = cnt[i] + cnt[j] || 1; C[i] = C[i].map((v, k) => (v * cnt[i] + C[j][k] * cnt[j]) / w); cnt[i] += cnt[j]; C.splice(j, 1); cnt.splice(j, 1); merged = true; break outer } }
+  const L = new Int16Array(N), area = new Array(C.length).fill(0);
+  const cache = new Map(), sumRGB = C.map(() => [0, 0, 0]);
+  for (let i = 0; i < N; i++) { if (px[i * 4 + 3] < 128) { L[i] = -1; continue } const key = (px[i * 4] << 16) | (px[i * 4 + 1] << 8) | px[i * 4 + 2]; let b = cache.get(key); if (b == null) { const p = lab(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]); let bd = Infinity; b = 0; for (let j = 0; j < C.length; j++) { const v = d2(p, C[j]); if (v < bd) { bd = v; b = j } } if (cache.size < 2e5) cache.set(key, b) } L[i] = b; area[b]++; if (flat(i)) { const z = sumRGB[b]; z[0] += px[i * 4]; z[1] += px[i * 4 + 1]; z[2] += px[i * 4 + 2]; z[3] = (z[3] || 0) + 1 } }
+  // output colours: average RGB of each cluster's flat pixels (exact brand colours)
+  const RGB = sumRGB.map((z, j) => z[3] ? [z[0] / z[3], z[1] / z[3], z[2] / z[3]] : labToRGB(C[j]));
+  // fold tiny clusters (<0.03%) into their nearest neighbour
+  const tiny = area.map((a, j) => a < N * .0003), near = C.map((c, j) => { let b = -1, bd = Infinity; C.forEach((o, k) => { if (k != j && !tiny[k]) { const v = d2(c, o); if (v < bd) { bd = v; b = k } } }); return b });
+  if (tiny.some(Boolean) && tiny.some(x => !x)) for (let i = 0; i < N; i++) { const l = L[i]; if (l >= 0 && tiny[l]) { L[i] = near[l]; area[near[l]]++; area[l]-- } }
+  // background = most common colour along the border
+  const W = d.width, H = d.height, edge = new Array(C.length).fill(0);
+  for (let x = 0; x < W; x++) { [L[x], L[(H - 1) * W + x]].forEach(l => l >= 0 && edge[l]++) } for (let y = 0; y < H; y++) { [L[y * W], L[y * W + W - 1]].forEach(l => l >= 0 && edge[l]++) }
+  const bg = edge.indexOf(Math.max(...edge));
+  return { W, H, C: RGB, lab: L, area, bg };
+}
+function binarize(d) {
+  const px = d.data, N = d.width * d.height, lab = new Int16Array(N), th = +$('#th').value, inv = $('#inv').checked; let ink = 0;
+  for (let i = 0; i < N; i++) { const a = px[i * 4 + 3] / 255, l = (px[i * 4] * .299 + px[i * 4 + 1] * .587 + px[i * 4 + 2] * .114) * a + 255 * (1 - a); let on = l < th; if (inv) on = !on; lab[i] = on ? 1 : 0; ink += on }
+  return { W: d.width, H: d.height, C: [[255, 255, 255], [17, 17, 17]], lab, area: [N - ink, ink], bg: 0, bw: 1 };
+}
+// 3. trace each colour layer with ImageTracer; layers are stacked (largest first) so neighbours never leave gaps
+const PAL2 = [{ r: 255, g: 255, b: 255, a: 255 }, { r: 0, g: 0, b: 0, a: 255 }];
+function traceMask(mask, W, H, o) {
+  // crop to the layer's bounding box — much faster for small layers
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) { const row = y * W; for (let x = 0; x < W; x++) if (mask[row + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y } }
+  if (x1 < 0) return '';
+  x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(W - 1, x1 + 2); y1 = Math.min(H - 1, y1 + 2);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, id = new ImageData(w, h), d = id.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = mask[(y + y0) * W + x + x0] ? 0 : 255, j = (y * w + x) * 4; d[j] = d[j + 1] = d[j + 2] = v; d[j + 3] = 255 }
+  const td = ImageTracer.imagedataToTracedata(id, o);
+  const L = td.layers[1] || [];
+  let out = '';
+  for (let p = 0; p < L.length; p++) if (!L[p].isholepath) { const m = ImageTracer.svgpathstring(td, 1, p, o).match(/ d="([^"]+)"/); if (m) out += m[1] }
+  return out ? `<path transform="translate(${x0} ${y0})" d="${out.replace(/\s+/g, ' ').trim()}"` : '';
+}
+async function run() {
+  if (!img) return;
+  const my = ++run_id; $('#busy').hidden = false; $('#bar').style.width = '4%'; $('#bmsg').textContent = t('Separating colours…');
+  await tick();
+  try {
+    if (!Q) { let d = sample(); if (PRE[pre.get()].den) d = median(d); Q = pre.get() == 'bw' ? binarize(d) : quantize(d, +$('#k').value); if (Q && $('#nobg').checked) off.add(Q.bg) }
+    if (!Q) throw new Error('empty');
+    const { W, H, C, lab, area } = Q, sm = +$('#sm').value / 100, acc = +$('#acc').value / 100;
+    const order = C.map((c, i) => i).filter(i => area[i] > 0 && !(Q.bw && i == 0)).sort((a, b) => area[b] - area[a]);
+    const rank = new Int16Array(C.length).fill(-1); order.forEach((c, r) => rank[c] = r);
+    const thr = (.25 + sm * 2.25) * (1.35 - acc * .9);
+    const o = ImageTracer.checkoptions({ ltres: thr, qtres: thr, pathomit: Math.round(+$('#fs').value * Math.sqrt(W * H / 1.4e6)), rightangleenhance: true, colorsampling: 0, numberofcolors: 2, mincolorratio: 0, colorquantcycles: 1, pal: PAL2, blurradius: 0, blurdelta: 20, layering: 0, strokewidth: 0, linefilter: sm > .85, scale: 1, roundcoords: 1, lcpr: 0, qcpr: 0, desc: false, viewbox: false });
+    const mask = new Uint8Array(W * H);
+    const layers = [];
+    for (let r = 0; r < order.length; r++) {
+      if (my != run_id) return;
+      const ci = order[r]; if (off.has(ci)) continue;
+      $('#bmsg').textContent = t('Tracing…') + ` ${r + 1}/${order.length}`; $('#bar').style.width = 5 + r / order.length * 95 + '%';
+      await tick();
+      // mask = this colour + every colour stacked above it (smaller layers), minus removed colours
+      for (let i = 0; i < W * H; i++) { const l = lab[i]; mask[i] = l >= 0 && rank[l] >= r && !off.has(l) ? 1 : 0 }
+      const p = traceMask(mask, W, H, o);
+      if (p) layers.push(`${p} fill="${hex(C[ci])}"/>`);
+    }
+    if (my != run_id) return;
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" width="${img.naturalWidth}" height="${img.naturalHeight}" viewBox="0 0 ${W} ${H}"><g fill-rule="evenodd">${layers.join('')}</g></svg>`;
+    $('#svgimg').src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    $('#info').textContent = `${layers.length} ${t('colour layers')} · ${bytes(new Blob([svg]).size)} · ImageTracer`;
+    $('#palP').hidden = !!Q.bw;
+    $('#pal').innerHTML = order.map(ci => `<button data-c="${ci}" title="${hex(C[ci])}" style="width:34px;height:34px;border-radius:10px;background:${hex(C[ci])};border:1px solid var(--line);position:relative;${off.has(ci) ? 'opacity:.25;outline:2px dashed var(--muted)' : ''}"></button>`).join('');
+    $('#dl').disabled = $('#cps').disabled = $('#png').disabled = false;
+  } catch (e) { console.error(e); if (my == run_id) toast('Tracing failed — try another preset or a smaller image') }
+  if (my == run_id) $('#busy').hidden = true;
+}
+$('#pal').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = +b.dataset.c; off.has(c) ? off.delete(c) : off.add(c); run() };
+// compare slider
+const st = $('#stage');
+const set = p => { const on = $('#cmp').checked; $('#orig').style.clipPath = on ? `inset(0 ${100 - p * 100}% 0 0)` : 'inset(0 100% 0 0)'; $('#handle').style.left = p * 100 + '%' };
+$('#cmp').onchange = () => { $('#handle').style.opacity = $('#cmp').checked ? 1 : 0; set(.5) };
+const slide = e => { const r = st.getBoundingClientRect(); set(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))) };
+st.addEventListener('pointerdown', e => { if (!$('#cmp').checked) return; st.setPointerCapture(e.pointerId); slide(e); st.onpointermove = slide });
+st.addEventListener('pointerup', () => st.onpointermove = null);
+$('#dl').onclick = () => download(new Blob([svg], { type: 'image/svg+xml' }), name + '.svg');
+$('#cps').onclick = () => copy(svg);
+$('#png').onclick = async () => { const im = await loadImage(URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))), c = canvas(img.naturalWidth * 4, img.naturalHeight * 4); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); download(await toBlob(c), name + '@4x.png') };
+pre.set('logo'); ui();
+})();
+</script>
+</body>
+</html>

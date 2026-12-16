@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>URL Parser & Query String Editor · Argun Tools</title>
+<meta name="description" content="Break any URL into protocol, host, path and query parameters. Edit parameters, add UTM tags and copy the result.">
+<meta property="og:title" content="URL Parser & Query String Editor · Argun Tools">
+<meta property="og:description" content="Break any URL into protocol, host, path and query parameters. Edit parameters, add UTM tags and copy the result.">
+<meta property="og:url" content="https://tools.argun.dev/url/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="url">
+<main class="tool"><div class="app">
+<div class="panel"><input class="in mono" id="u" style="height:50px;font-size:14.5px" value="https://tools.argun.dev/qr/?utm_source=newsletter&utm_medium=email&ref=Ay%C5%9Fe#top"></div>
+<div class="cols" style="margin-top:14px">
+  <div class="panel"><h3>Parts</h3><dl class="kv" id="kv" style="grid-template-columns:auto 1fr"></dl></div>
+  <div class="panel stack"><h3 style="margin:0">Query parameters <button class="btn sm" id="add">+ Add</button></h3><div id="ps" class="stack" style="gap:6px"></div><div class="row"><button class="btn sm" id="utm">Add UTM tags</button><button class="btn sm" id="clr">Remove all</button></div></div>
+</div>
+<div class="panel" style="margin-top:14px"><div class="copyrow"><div class="out" id="res"></div><button class="btn pri" id="cp">Copy URL</button></div></div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, esc, copy } = UI;
+let u, ps = [];
+function parse() { try { u = new URL($('#u').value.trim()) } catch (e) { $('#kv').innerHTML = `<dt></dt><dd style="font-family:var(--sans);color:var(--o)">${UI.t('Not a valid URL')}</dd>`; return } ps = [...u.searchParams.entries()]; parts(); params(); out() }
+function parts() { $('#kv').innerHTML = [['Protocol', u.protocol], ['Host', u.hostname], ['Port', u.port || '—'], ['Path', decodeURIComponent(u.pathname)], ['Hash', u.hash || '—'], ['Origin', u.origin]].map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('') }
+function params() { $('#ps').innerHTML = ps.map(([k, v], i) => `<div class="row" style="flex-wrap:nowrap"><input class="in mono" data-i="${i}" data-f="0" value="${esc(k)}" style="flex:1"><input class="in mono" data-i="${i}" data-f="1" value="${esc(v)}" style="flex:2"><button class="btn sm icon" data-x="${i}">×</button></div>`).join('') || `<p class="note">${UI.t('No parameters')}</p>` }
+function out() { if (!u) return; const n = new URL(u); n.search = ''; ps.forEach(([k, v]) => k && n.searchParams.append(k, v)); $('#res').textContent = n.href }
+$('#u').oninput = parse;
+$('#ps').oninput = e => { const i = e.target.dataset.i; if (i != null) { ps[i][+e.target.dataset.f] = e.target.value; out() } };
+$('#ps').onclick = e => { const x = e.target.closest('[data-x]'); if (x) { ps.splice(+x.dataset.x, 1); params(); out() } };
+$('#add').onclick = () => { ps.push(['', '']); params(); out() };
+$('#utm').onclick = () => { ['utm_source', 'utm_medium', 'utm_campaign'].forEach(k => { if (!ps.some(p => p[0] == k)) ps.push([k, '']) }); params(); out() };
+$('#clr').onclick = () => { ps = []; params(); out() };
+$('#cp').onclick = () => copy($('#res').textContent);
+parse();
+})();
+</script>
+</body>
+</html>

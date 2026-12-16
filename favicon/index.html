@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Favicon Generator · Argun Tools</title>
+<meta name="description" content="Create a complete favicon set from a letter, an emoji or an image: favicon.ico, PNG sizes, Apple touch icon, web manifest and HTML tags.">
+<meta property="og:title" content="Favicon Generator · Argun Tools">
+<meta property="og:description" content="Create a complete favicon set from a letter, an emoji or an image: favicon.ico, PNG sizes, Apple touch icon, web manifest and HTML tags.">
+<meta property="og:url" content="https://tools.argun.dev/favicon/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="favicon">
+<main class="tool"><div class="app">
+<div class="cols side-l">
+  <div class="panel stack">
+    <div class="seg full" id="src" data-v="text"><button data-v="text">Text</button><button data-v="emoji">Emoji</button><button data-v="image">Image</button></div>
+    <label class="f" id="tF"><span>Text</span><input class="in" id="txt" value="A" maxlength="3"></label>
+    <label class="f" id="eF" hidden><span>Emoji</span><input class="in" id="emo" value="⚡️" style="font-size:20px"></label>
+    <div id="iF" hidden></div>
+    <div class="fields two">
+      <label class="f"><span>Background</span><input class="in" type="color" id="bg" value="#0e0e0e"></label>
+      <label class="f" id="fgF"><span>Text colour</span><input class="in" type="color" id="fg" value="#ffffff"></label>
+    </div>
+    <div class="f"><span>Shape</span><div class="seg full" id="shape" data-v="round"><button data-v="square">Square</button><button data-v="round">Rounded</button><button data-v="circle">Circle</button><button data-v="none">No bg</button></div></div>
+    <label class="f"><span>Size <b id="zv"></b></span><input type="range" id="zoom" min="30" max="100" value="62"></label>
+    <div class="f" id="wF"><span>Weight</span><div class="seg full" id="wt" data-v="700"><button data-v="500">Medium</button><button data-v="700">Bold</button><button data-v="800">Black</button></div></div>
+  </div>
+  <div class="stack">
+    <div class="panel">
+      <h3>Preview</h3>
+      <div class="row" id="prev" style="align-items:flex-end;gap:18px"></div>
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px 12px 0 0;background:var(--soft);border:1px solid var(--line);border-bottom:0;font-size:13px;max-width:240px"><canvas id="tab" width="32" height="32" style="width:16px;height:16px"></canvas><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">My website</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>HTML <button class="btn sm" id="cph">Copy</button></h3>
+      <pre class="out" id="html"></pre>
+    </div>
+    <button class="btn pri wide" id="dl">Download favicon pack (.zip)</button>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script><script src="../assets/zip.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, loadImage, canvas, seg, download, toBlob } = UI;
+let img = null;
+const src = seg($('#src'), v => { $('#tF').hidden = v != 'text'; $('#eF').hidden = v != 'emoji'; $('#iF').hidden = v != 'image'; $('#fgF').hidden = $('#wF').hidden = v != 'text'; draw() });
+const shape = seg($('#shape'), draw), wt = seg($('#wt'), draw);
+['txt', 'emo', 'bg', 'fg', 'zoom'].forEach(id => $('#' + id).addEventListener('input', draw));
+UI.drop($('#iF'), { accept: 'image/*', mini: true, title: 'Choose an image', hint: 'Square works best · SVG, PNG, JPG', onFiles: async ([f]) => { img = await loadImage(f); src.set('image'); $('#tF').hidden = $('#eF').hidden = $('#fgF').hidden = $('#wF').hidden = true; $('#iF').hidden = false; draw() } });
+function paint(S) {
+  const c = canvas(S, S), x = c.getContext('2d'), sh = shape.get(), z = +$('#zoom').value / 100;
+  x.fillStyle = $('#bg').value;
+  if (sh != 'none') { x.beginPath(); sh == 'circle' ? x.arc(S / 2, S / 2, S / 2, 0, 7) : x.roundRect(0, 0, S, S, sh == 'round' ? S * .22 : 0); x.fill() }
+  const v = src.get();
+  if (v == 'image' && img) { const ar = img.naturalWidth / img.naturalHeight, s = S * z, w = ar > 1 ? s : s * ar, h = ar > 1 ? s / ar : s; x.drawImage(img, (S - w) / 2, (S - h) / 2, w, h) }
+  else {
+    const t = v == 'emoji' ? $('#emo').value : $('#txt').value; if (!t) return c;
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = $('#fg').value;
+    const fs = S * z * (v == 'text' && [...t].length > 1 ? .62 : 1);
+    x.font = v == 'emoji' ? `${fs}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif` : `${wt.get()} ${fs}px Geist, system-ui, sans-serif`;
+    const m = x.measureText(t), hgt = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    x.fillText(t, S / 2, S / 2 + hgt / 2 - m.actualBoundingBoxDescent);
+  }
+  return c;
+}
+const html = `<link rel="icon" href="/favicon.ico" sizes="32x32">\n<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="manifest" href="/site.webmanifest">`;
+$('#html').textContent = html; $('#cph').onclick = () => copy(html);
+function draw() {
+  $('#zv').textContent = $('#zoom').value + '%';
+  $('#prev').innerHTML = '';
+  [128, 64, 32, 16].forEach(s => { const c = paint(s * 2); c.style.cssText = `width:${s}px;height:${s}px`; const w = document.createElement('div'); w.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px'; w.append(c); w.insertAdjacentHTML('beforeend', `<span class="small muted mono">${s}</span>`); $('#prev').append(w) });
+  const t = $('#tab').getContext('2d'); t.clearRect(0, 0, 32, 32); t.drawImage(paint(32), 0, 0);
+}
+async function ico(sizes) {
+  const pngs = await Promise.all(sizes.map(async s => new Uint8Array(await (await toBlob(paint(s))).arrayBuffer())));
+  const head = 6 + 16 * sizes.length, total = head + pngs.reduce((a, p) => a + p.length, 0), b = new Uint8Array(total), v = new DataView(b.buffer);
+  v.setUint16(2, 1, true); v.setUint16(4, sizes.length, true);
+  let off = head;
+  sizes.forEach((s, i) => { const o = 6 + i * 16; b[o] = s >= 256 ? 0 : s; b[o + 1] = s >= 256 ? 0 : s; v.setUint16(o + 4, 1, true); v.setUint16(o + 6, 32, true); v.setUint32(o + 8, pngs[i].length, true); v.setUint32(o + 12, off, true); b.set(pngs[i], off); off += pngs[i].length });
+  return b;
+}
+$('#dl').onclick = async () => {
+  const files = [{ name: 'favicon.ico', data: await ico([16, 32, 48]) }];
+  for (const [n, s] of [['favicon-16.png', 16], ['favicon-32.png', 32], ['apple-touch-icon.png', 180], ['icon-192.png', 192], ['icon-512.png', 512]]) files.push({ name: n, data: await toBlob(paint(s)) });
+  files.push({ name: 'site.webmanifest', data: JSON.stringify({ name: '', short_name: '', icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' }], theme_color: $('#bg').value, background_color: $('#bg').value, display: 'standalone' }, null, 2) });
+  files.push({ name: 'head.html', data: html });
+  download(await zip(files), 'favicon.zip');
+};
+if (document.fonts) document.fonts.ready.then(draw);
+draw();
+})();
+</script>
+</body>
+</html>

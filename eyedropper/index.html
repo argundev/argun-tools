@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Image Color Picker · Argun Tools</title>
+<meta name="description" content="Pick any colour from an image. Hover to zoom in, click to save colours and copy HEX, RGB or HSL values.">
+<meta property="og:title" content="Image Color Picker · Argun Tools">
+<meta property="og:description" content="Pick any colour from an image. Hover to zoom in, click to save colours and copy HEX, RGB or HSL values.">
+<meta property="og:url" content="https://tools.argun.dev/eyedropper/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="eyedropper">
+<main class="tool"><div class="app">
+<div class="cols side">
+  <div class="stack"><div id="drop"></div><div class="view checker" id="view" hidden style="padding:14px;position:relative"><canvas id="cv" style="max-height:70vh;cursor:crosshair"></canvas><canvas id="lp" width="120" height="120" style="position:fixed;pointer-events:none;border-radius:50%;border:3px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,.35);display:none;z-index:40"></canvas></div></div>
+  <div class="stack">
+    <div class="panel"><div id="cur" style="height:110px;border-radius:14px;border:1px solid var(--line);background:var(--soft)"></div><dl class="kv" id="kv" style="margin-top:10px"></dl></div>
+    <div class="panel"><h3>Saved <button class="btn sm" id="cpall">Copy all</button></h3><div id="saved" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px"></div><p class="note" id="ns">Click the image to save a colour.</p></div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, loadImage, copy, icon, store } = UI;
+let img, saved = store.get('eye', []);
+const cv = $('#cv'), x = cv.getContext('2d', { willReadFrequently: true }), lp = $('#lp'), lx = lp.getContext('2d');
+const hex = (r, g, b) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m; let h = 0, s = 0; if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = M == r ? ((g - b) / d) % 6 : M == g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360 } return `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)` };
+const ci = icon('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>');
+function show(r, g, b) { const h = hex(r, g, b); $('#cur').style.background = h; $('#kv').innerHTML = [['HEX', h.toUpperCase()], ['RGB', `rgb(${r} ${g} ${b})`], ['HSL', hsl(r, g, b)]].map(([a, v]) => `<dt>${a}</dt><dd>${v}</dd><button data-v="${v}">${ci}</button>`).join(''); return h }
+$('#kv').onclick = e => { const b = e.target.closest('[data-v]'); if (b) copy(b.dataset.v) };
+UI.drop($('#drop'), { accept: 'image/*', title: 'Drop an image', async onFiles([f]) { img = await loadImage(f); cv.width = img.naturalWidth; cv.height = img.naturalHeight; x.drawImage(img, 0, 0); $('#view').hidden = false; $('#drop').classList.add('mini') } });
+const at = e => { const b = cv.getBoundingClientRect(); return [Math.floor((e.clientX - b.left) / b.width * cv.width), Math.floor((e.clientY - b.top) / b.height * cv.height)] };
+cv.addEventListener('pointermove', e => {
+  const [px, py] = at(e), d = x.getImageData(px, py, 1, 1).data; show(d[0], d[1], d[2]);
+  lp.style.display = 'block'; lp.style.left = e.clientX + 20 + 'px'; lp.style.top = e.clientY - 140 + 'px';
+  lx.imageSmoothingEnabled = false; lx.clearRect(0, 0, 120, 120); lx.drawImage(cv, px - 7, py - 7, 15, 15, 0, 0, 120, 120); lx.strokeStyle = '#fff'; lx.lineWidth = 2; lx.strokeRect(56, 56, 8, 8);
+});
+cv.addEventListener('pointerleave', () => lp.style.display = 'none');
+cv.addEventListener('click', e => { const [px, py] = at(e), d = x.getImageData(px, py, 1, 1).data, h = hex(d[0], d[1], d[2]); if (!saved.includes(h)) saved.unshift(h); saved = saved.slice(0, 24); store.set('eye', saved); list(); copy(h.toUpperCase(), h.toUpperCase() + ' copied') });
+function list() { $('#ns').hidden = !!saved.length; $('#saved').innerHTML = saved.map(h => `<button data-h="${h}" title="${h}" style="aspect-ratio:1;border-radius:10px;background:${h};border:1px solid var(--line)"></button>`).join('') }
+$('#saved').onclick = e => { const b = e.target.closest('[data-h]'); if (b) copy(b.dataset.h.toUpperCase()) };
+$('#cpall').onclick = () => copy(saved.join(', '));
+list();
+})();
+</script>
+</body>
+</html>

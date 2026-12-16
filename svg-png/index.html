@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SVG to PNG Converter · Argun Tools</title>
+<meta name="description" content="Convert SVG files to high-resolution PNG images at any size, with transparent or coloured background. Batch supported.">
+<meta property="og:title" content="SVG to PNG Converter · Argun Tools">
+<meta property="og:description" content="Convert SVG files to high-resolution PNG images at any size, with transparent or coloured background. Batch supported.">
+<meta property="og:url" content="https://tools.argun.dev/svg-png/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="svg-png">
+<main class="tool"><div class="app">
+<div class="cols side">
+  <div class="stack"><div id="drop"></div><div class="panel flush" id="lw" hidden><ul id="list" style="list-style:none"></ul></div></div>
+  <div class="panel stack" style="position:sticky;top:14px">
+    <label class="f"><span>Output width (px)</span><input class="in mono" id="w" value="1024"></label>
+    <label class="check"><input type="checkbox" id="tr" checked>Transparent background</label>
+    <label class="f"><span>Background</span><input class="in" type="color" id="bg" value="#ffffff"></label>
+    <button class="btn pri wide" id="all" disabled>Download all</button>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script><script src="../assets/zip.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, esc, base, canvas, toBlob, download, loadImage } = UI;
+let items = [];
+UI.drop($('#drop'), { accept: 'image/svg+xml,.svg', multiple: true, title: 'Drop SVG files', hint: 'One or many', icon: '<path d="M4 7h7M4 12h7M4 17h7"/><path d="m15 8 5 4-5 4"/>', async onFiles(fs) { for (const f of fs) { const t = await f.text(); items.push({ name: base(f.name), t }) } list() } });
+async function render(it) {
+  let t = it.t; const vb = t.match(/viewBox="[\d.\s-]+?\s([\d.]+)\s([\d.]+)"/), wm = t.match(/<svg[^>]*\swidth="([\d.]+)/), hm = t.match(/<svg[^>]*\sheight="([\d.]+)/);
+  const ow = wm ? +wm[1] : vb ? +vb[1] : 300, oh = hm ? +hm[1] : vb ? +vb[2] : 150, W = +$('#w').value || 1024, H = Math.round(W * oh / ow);
+  if (!wm) t = t.replace('<svg', `<svg width="${ow}" height="${oh}"`);
+  const im = await loadImage(URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' }))), c = canvas(W, H), x = c.getContext('2d');
+  if (!$('#tr').checked) { x.fillStyle = $('#bg').value; x.fillRect(0, 0, W, H) } x.drawImage(im, 0, 0, W, H);
+  return toBlob(c);
+}
+function list() { $('#lw').hidden = !items.length; $('#all').disabled = !items.length; $('#list').innerHTML = items.map((it, i) => `<li style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)"><img src="${URL.createObjectURL(new Blob([it.t], { type: 'image/svg+xml' }))}" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:var(--soft)"><b class="grow small">${esc(it.name)}.svg</b><button class="btn sm" data-d="${i}">PNG</button></li>`).join('') }
+$('#list').onclick = async e => { const b = e.target.closest('[data-d]'); if (b) { const it = items[+b.dataset.d]; download(await render(it), it.name + '.png') } };
+$('#all').onclick = async () => { if (items.length == 1) return download(await render(items[0]), items[0].name + '.png'); const fs = []; for (const it of items) fs.push({ name: it.name + '.png', data: await render(it) }); download(await zip(fs), 'png.zip') };
+})();
+</script>
+</body>
+</html>

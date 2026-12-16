@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Number to Words Converter · Argun Tools</title>
+<meta name="description" content="Convert numbers to words in Turkish and English — with currency mode for cheques, invoices and receipts (TL, USD, EUR).">
+<meta property="og:title" content="Number to Words Converter · Argun Tools">
+<meta property="og:description" content="Convert numbers to words in Turkish and English — with currency mode for cheques, invoices and receipts (TL, USD, EUR).">
+<meta property="og:url" content="https://tools.argun.dev/numwords/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="numwords">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const TR1 = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'], TR10 = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'], TRG = ['', 'bin', 'milyon', 'milyar', 'trilyon', 'katrilyon'];
+function tr(n) { if (n == 0) return 'sıfır'; let out = [], g = 0; while (n > 0) { const k = n % 1000; if (k) { const h = Math.floor(k / 100), t = Math.floor(k % 100 / 10), o = k % 10; let s = (h ? (h > 1 ? TR1[h] : '') + 'yüz' : '') + TR10[t] + TR1[o]; if (g == 1 && k == 1) s = ''; out.unshift(s + TRG[g]) } n = Math.floor(n / 1000); g++ } return out.join('') }
+const E1 = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], E10 = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'], EG = ['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion'];
+function en(n) { if (n == 0) return 'zero'; const out = []; let g = 0; while (n > 0) { const k = n % 1000; if (k) { const h = Math.floor(k / 100), r = k % 100; let s = (h ? E1[h] + ' hundred' : '') + (r ? (h ? ' ' : '') + (r < 20 ? E1[r] : E10[Math.floor(r / 10)] + (r % 10 ? '-' + E1[r % 10] : '')) : ''); out.unshift(s + (EG[g] ? ' ' + EG[g] : '')) } n = Math.floor(n / 1000); g++ } return out.join(' ') }
+const CUR = { none: ['', '', '', ''], TRY: ['Türk lirası', 'kuruş', 'Turkish lira', 'kurus'], USD: ['Amerikan doları', 'sent', 'US dollars', 'cents'], EUR: ['avro', 'sent', 'euros', 'cents'] };
+UI.calc({
+  fields: [{ k: 'n', l: 'Number', v: '1250,75' }, { k: 'c', l: 'Currency', t: 'seg', o: [['none', 'None'], ['TRY', 'TL'], ['USD', 'USD'], ['EUR', 'EUR']] }],
+  run(v, { num }) {
+    const x = Math.abs(num(v.n)); if (x >= 1e18) return { note: 'Number is too large.' };
+    const whole = Math.floor(x), frac = Math.round((x - whole) * 100), c = CUR[v.c], neg = num(v.n) < 0;
+    let t = tr(whole), e = en(whole);
+    if (v.c != 'none') { t += ' ' + c[0] + (frac ? ' ' + tr(frac) + ' ' + c[1] : ''); e += ' ' + c[2] + (frac ? ' and ' + en(frac) + ' ' + c[3] : '') }
+    else if (frac) { t += ' virgül ' + tr(frac); e += ' point ' + String(frac).padStart(2, '0').split('').map(d => en(+d)).join(' ') }
+    if (neg) { t = 'eksi ' + t; e = 'minus ' + e }
+    return { rows: [['Türkçe', t], ['TÜRKÇE (çek)', t.toLocaleUpperCase('tr')], ['English', e], ['English (title)', e.replace(/\b\w/g, m => m.toUpperCase())]], note: 'Turkish writes numbers as one word (bindokuzyüz…) as is customary on cheques.' };
+  }
+});
+})();
+</script>
+</body>
+</html>

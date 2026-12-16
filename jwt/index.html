@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JWT Decoder · Argun Tools</title>
+<meta name="description" content="Decode JSON Web Tokens to read the header, payload and claims. See expiry times in plain language and verify HS256 signatures. Nothing is sent anywhere.">
+<meta property="og:title" content="JWT Decoder · Argun Tools">
+<meta property="og:description" content="Decode JSON Web Tokens to read the header, payload and claims. See expiry times in plain language and verify HS256 signatures. Nothing is sent anywhere.">
+<meta property="og:url" content="https://tools.argun.dev/jwt/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="jwt">
+<main class="tool"><div class="app">
+<div class="cols">
+  <div class="stack">
+    <div class="panel stack" style="gap:8px"><h3 style="margin:0">Token <span id="st"></span></h3><textarea class="in mono" id="tok" spellcheck="false" style="min-height:220px;word-break:break-all" placeholder="eyJhbGciOi…"></textarea></div>
+    <div class="panel stack" style="gap:8px"><h3 style="margin:0">Verify signature (HMAC)</h3><input class="in mono" id="sec" placeholder="Secret (the sample uses: secret)"><label class="check small"><input type="checkbox" id="b64s">Secret is Base64</label><p class="small" id="ver"></p></div>
+    <p class="note">Decoding happens in your browser. Still, treat production tokens like passwords.</p>
+  </div>
+  <div class="stack">
+    <div class="panel" id="claims" hidden><h3>Claims</h3><dl class="kv" id="kv" style="grid-template-columns:auto 1fr"></dl></div>
+    <div class="panel"><h3>Header <button class="btn sm" data-c="h">Copy</button></h3><pre class="out" id="h" style="color:var(--o)"></pre></div>
+    <div class="panel"><h3>Payload <button class="btn sm" data-c="p">Copy</button></h3><pre class="out" id="p" style="color:var(--v)"></pre></div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, esc, toast } = UI;
+const b64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)) };
+const dec = s => JSON.parse(new TextDecoder().decode(b64(s)));
+const NAMES = { iss: 'Issuer', sub: 'Subject', aud: 'Audience', exp: 'Expires', nbf: 'Not before', iat: 'Issued at', jti: 'Token ID', name: 'Name', email: 'Email', scope: 'Scope', role: 'Role', roles: 'Roles' };
+const rel = s => { const d = s * 1000 - Date.now(), a = Math.abs(d) / 1000, f = a < 60 ? Math.round(a) + ' s' : a < 3600 ? Math.round(a / 60) + ' min' : a < 86400 ? Math.round(a / 3600) + ' h' : Math.round(a / 86400) + ' days'; return d > 0 ? 'in ' + f : f + ' ago' };
+let parts = null, hdr = null;
+function run() {
+  const t = $('#tok').value.trim().replace(/^Bearer\s+/i, '');
+  parts = null; $('#claims').hidden = true; $('#h').textContent = $('#p').textContent = ''; $('#st').innerHTML = ''; $('#ver').textContent = '';
+  if (!t) return;
+  const p = t.split('.');
+  try {
+    if (p.length < 2) throw 0;
+    hdr = dec(p[0]); const pl = dec(p[1]); parts = p;
+    $('#h').textContent = JSON.stringify(hdr, null, 2); $('#p').textContent = JSON.stringify(pl, null, 2);
+    const now = Date.now() / 1000, exp = pl.exp, expired = exp && exp < now, early = pl.nbf && pl.nbf > now;
+    $('#st').innerHTML = `<span class="badge ${expired || early ? 'o' : 'g'}">${expired ? 'expired' : early ? 'not yet valid' : exp ? 'valid' : 'no expiry'}</span> <span class="badge">${esc(hdr.alg || '?')}</span>`;
+    const rows = Object.entries(pl).map(([k, v]) => { const time = ['exp', 'nbf', 'iat', 'auth_time'].includes(k) && typeof v == 'number'; return `<dt>${esc(NAMES[k] || k)}</dt><dd>${time ? esc(new Date(v * 1000).toLocaleString()) + ` <span class="muted">(${rel(v)})</span>` : esc(typeof v == 'object' ? JSON.stringify(v) : v)}</dd>` });
+    $('#kv').innerHTML = rows.join(''); $('#claims').hidden = !rows.length;
+    verify();
+  } catch (e) { $('#st').innerHTML = '<span class="badge o">not a valid JWT</span>' }
+}
+async function verify() {
+  const s = $('#sec').value; if (!parts || !s) return $('#ver').textContent = '';
+  const alg = { HS256: 'SHA-256', HS384: 'SHA-384', HS512: 'SHA-512' }[hdr.alg];
+  if (!alg) return $('#ver').innerHTML = `<span class="muted">Only HS256/384/512 can be verified here (token uses ${esc(hdr.alg)}).</span>`;
+  try {
+    const key = await crypto.subtle.importKey('raw', $('#b64s').checked ? b64(s) : new TextEncoder().encode(s), { name: 'HMAC', hash: alg }, false, ['verify']);
+    const ok = await crypto.subtle.verify('HMAC', key, b64(parts[2] || ''), new TextEncoder().encode(parts[0] + '.' + parts[1]));
+    $('#ver').innerHTML = ok ? '<span class="badge g">✓ Signature verified</span>' : '<span class="badge o">✗ Invalid signature</span>';
+  } catch (e) { $('#ver').innerHTML = '<span class="badge o">Could not verify</span>' }
+}
+$('#tok').oninput = run; $('#sec').oninput = verify; $('#b64s').onchange = verify;
+document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => copy($('#' + b.dataset.c).textContent));
+$('#tok').value = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFyZ3VuIFRvb2xzIiwiaWF0IjoxNzYzOTAwMDAwLCJleHAiOjE4OTU0MzYwMDB9.QzX_pbBOpB6NOUv7UmR0O391gJSIABG4MePAfY88X7A';
+run();
+})();
+</script>
+</body>
+</html>

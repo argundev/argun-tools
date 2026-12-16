@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JSON Formatter & Validator · Argun Tools</title>
+<meta name="description" content="Format, validate, minify and sort JSON with clear error messages. Convert JSON arrays to CSV. Runs entirely in your browser.">
+<meta property="og:title" content="JSON Formatter & Validator · Argun Tools">
+<meta property="og:description" content="Format, validate, minify and sort JSON with clear error messages. Convert JSON arrays to CSV. Runs entirely in your browser.">
+<meta property="og:url" content="https://tools.argun.dev/json/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="json">
+<main class="tool"><div class="app">
+<div class="panel" style="padding:10px 12px">
+  <div class="row" style="gap:8px">
+    <button class="btn sm pri" id="fmt">Format</button><button class="btn sm" id="min">Minify</button><button class="btn sm" id="sort">Sort keys</button><button class="btn sm" id="csv">To CSV</button>
+    <span class="grow"></span>
+    <span class="small muted">Indent</span><div class="seg" id="ind" data-v="2"><button data-v="2">2</button><button data-v="4">4</button><button data-v="t">Tab</button></div>
+  </div>
+</div>
+<div class="cols" style="margin-top:14px">
+  <div class="panel stack" style="gap:8px"><h3 style="margin:0">Input <span id="st"></span></h3><textarea class="in mono" id="in" spellcheck="false" style="min-height:460px" placeholder='{"paste": "your JSON here"}'></textarea><p class="small" id="err" style="color:var(--o);min-height:20px"></p></div>
+  <div class="panel stack" style="gap:8px"><h3 style="margin:0">Output <span class="row" style="gap:4px"><button class="btn sm" id="use">Use as input</button><button class="btn sm" id="dl">Download</button><button class="btn sm pri" id="cp">Copy</button></span></h3><pre class="out" id="out" style="min-height:460px;max-height:70vh;overflow:auto;word-break:normal;white-space:pre"></pre></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, download, seg, esc, store } = UI;
+const ind = seg($('#ind'), () => last && show(last));
+let last = null, outText = '';
+$('#in').value = store.get('json', '');
+UI.takeText(s => { $('#in').value = s; run('fmt') });
+function parse() {
+  const s = $('#in').value; if (!s.trim()) { $('#err').textContent = ''; $('#st').innerHTML = ''; return undefined }
+  try { const v = JSON.parse(s); $('#err').textContent = ''; $('#st').innerHTML = '<span class="badge g">valid</span>'; return v }
+  catch (e) {
+    let m = e.message, pos = +(m.match(/position (\d+)/) || [])[1];
+    if (!isNaN(pos)) { const before = s.slice(0, pos), line = before.split('\n').length, col = pos - before.lastIndexOf('\n'); m += ` (line ${line}, column ${col})`; const ta = $('#in'); ta.focus(); ta.setSelectionRange(pos, pos + 1) }
+    $('#err').textContent = m; $('#st').innerHTML = '<span class="badge o">invalid</span>'; return null;
+  }
+}
+const space = () => ind.get() == 't' ? '\t' : +ind.get();
+const sortKeys = v => Array.isArray(v) ? v.map(sortKeys) : v && typeof v == 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sortKeys(v[k])])) : v;
+function hl(s) { return esc(s).replace(/(&quot;(?:\\.|[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g, (m, str, colon, kw, num) => str ? `<span style="color:${colon ? 'var(--b)' : 'var(--g)'}">${str}</span>${colon || ''}` : kw ? `<span style="color:var(--v)">${kw}</span>` : `<span style="color:var(--o)">${num}</span>`) }
+function show(r) { last = r; outText = r.text; $('#out').innerHTML = r.json ? hl(r.text) : esc(r.text) }
+function toCSV(v) {
+  const rows = Array.isArray(v) ? v : [v], keys = [...new Set(rows.flatMap(r => r && typeof r == 'object' ? Object.keys(r) : ['value']))];
+  const cell = x => { if (x == null) return ''; if (typeof x == 'object') x = JSON.stringify(x); x = String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x };
+  return [keys.join(','), ...rows.map(r => keys.map(k => cell(r && typeof r == 'object' ? r[k] : r)).join(','))].join('\n');
+}
+function run(op) {
+  store.set('json', $('#in').value.length < 200000 ? $('#in').value : '');
+  const v = parse(); if (v === undefined || v === null) { $('#out').textContent = ''; outText = ''; return }
+  if (op == 'min') show({ text: JSON.stringify(v), json: true });
+  else if (op == 'sort') show({ text: JSON.stringify(sortKeys(v), null, space()), json: true });
+  else if (op == 'csv') show({ text: toCSV(v), json: false });
+  else show({ text: JSON.stringify(v, null, space()), json: true });
+}
+$('#fmt').onclick = () => run('fmt'); $('#min').onclick = () => run('min'); $('#sort').onclick = () => run('sort'); $('#csv').onclick = () => run('csv');
+let t; $('#in').oninput = () => { clearTimeout(t); t = setTimeout(() => run('fmt'), 300) };
+$('#cp').onclick = () => copy(outText);
+$('#use').onclick = () => { $('#in').value = outText; run('fmt') };
+$('#dl').onclick = () => download(new Blob([outText], { type: last && !last.json ? 'text/csv' : 'application/json' }), last && !last.json ? 'data.csv' : 'data.json');
+run('fmt');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JavaScript Keycode Viewer · Argun Tools</title>
+<meta name="description" content="Press any key to see its event.key, event.code, keyCode, location and modifier state — handy for keyboard shortcuts.">
+<meta property="og:title" content="JavaScript Keycode Viewer · Argun Tools">
+<meta property="og:description" content="Press any key to see its event.key, event.code, keyCode, location and modifier state — handy for keyboard shortcuts.">
+<meta property="og:url" content="https://tools.argun.dev/keycode/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="keycode">
+<main class="tool"><div class="app">
+<div class="panel" style="text-align:center;padding:clamp(28px,6vw,64px) 18px" tabindex="0" id="pad">
+  <div id="big" style="font-size:clamp(70px,16vw,170px);font-weight:600;letter-spacing:-.06em;line-height:1;min-height:1em">⌨</div>
+  <p class="muted" id="hint" style="margin-top:14px">Press any key</p>
+</div>
+<div class="stats" id="st" style="margin-top:14px"></div>
+<div class="panel" style="margin-top:14px"><h3>Code</h3><div class="copyrow"><pre class="out" id="code"></pre><button class="btn" id="cp">Copy</button></div></div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, esc } = UI;
+addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (!e.metaKey) e.preventDefault();
+  $('#big').textContent = e.key == ' ' ? 'Space' : e.key.length == 1 ? e.key : e.key; $('#big').animate([{ transform: 'scale(.85)' }, { transform: 'scale(1)' }], { duration: 250, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  $('#hint').textContent = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Meta'].filter(Boolean).join(' + ') || ' ';
+  $('#st').innerHTML = [['event.key', JSON.stringify(e.key), 1], ['event.code', e.code], ['keyCode', e.keyCode], ['location', ['standard', 'left', 'right', 'numpad'][e.location]], ['repeat', e.repeat]].map(([a, b, h]) => `<div class="stat${h ? ' hl' : ''}"><b class="mono" style="font-size:20px">${esc(b)}</b><span>${a}</span></div>`).join('');
+  $('#code').textContent = `if (event.key === ${JSON.stringify(e.key)}${e.ctrlKey ? ' && event.ctrlKey' : ''}${e.altKey ? ' && event.altKey' : ''}${e.shiftKey && e.key.length > 1 ? ' && event.shiftKey' : ''}${e.metaKey ? ' && event.metaKey' : ''}) {\n  // …\n}`;
+});
+$('#cp').onclick = () => copy($('#code').textContent);
+})();
+</script>
+</body>
+</html>

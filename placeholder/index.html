@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Placeholder Image Generator · Argun Tools</title>
+<meta name="description" content="Generate placeholder images in any size, colour and text for mockups and development. Download PNG, JPG or SVG.">
+<meta property="og:title" content="Placeholder Image Generator · Argun Tools">
+<meta property="og:description" content="Generate placeholder images in any size, colour and text for mockups and development. Download PNG, JPG or SVG.">
+<meta property="og:url" content="https://tools.argun.dev/placeholder/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="placeholder">
+<main class="tool"><div class="app">
+<div class="cols side-l">
+  <div class="panel stack">
+    <div class="fields two"><label class="f"><span>Width</span><input class="in mono" id="w" value="1200"></label><label class="f"><span>Height</span><input class="in mono" id="h" value="630"></label></div>
+    <div class="row" id="pre" style="gap:6px"></div>
+    <div class="fields two"><label class="f"><span>Background</span><input class="in" type="color" id="bg" value="#e5e5e5"></label><label class="f"><span>Text colour</span><input class="in" type="color" id="fg" value="#8a8a8a"></label></div>
+    <label class="f"><span>Text (empty = size)</span><input class="in" id="tx"></label>
+    <div class="row"><button class="btn pri" data-f="png">PNG</button><button class="btn" data-f="jpg">JPG</button><button class="btn" data-f="svg">SVG</button></div>
+  </div>
+  <div class="view checker" style="padding:20px;min-height:360px"><canvas id="cv"></canvas></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, canvas, toBlob, download } = UI;
+const P = [['OG', 1200, 630], ['1:1', 1080, 1080], ['Story', 1080, 1920], ['HD', 1920, 1080], ['Avatar', 400, 400], ['Banner', 1500, 500]];
+$('#pre').innerHTML = P.map(([n, w, h]) => `<button class="btn sm" data-w="${w}" data-h="${h}">${n}</button>`).join('');
+$('#pre').onclick = e => { const b = e.target.closest('[data-w]'); if (b) { $('#w').value = b.dataset.w; $('#h').value = b.dataset.h; draw() } };
+const dims = () => [Math.min(8000, Math.max(1, +$('#w').value || 1)), Math.min(8000, Math.max(1, +$('#h').value || 1))];
+const label = () => $('#tx').value || dims().join(' × ');
+function render() { const [W, H] = dims(), c = canvas(W, H), x = c.getContext('2d'); x.fillStyle = $('#bg').value; x.fillRect(0, 0, W, H); x.fillStyle = $('#fg').value; x.font = `600 ${Math.max(10, Math.min(W / label().length * 1.4, H / 4))}px Geist, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label(), W / 2, H / 2); return c }
+function draw() { const c = render(), cv = $('#cv'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0) }
+document.querySelector('.app').addEventListener('input', draw);
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = async () => {
+  const [W, H] = dims(), f = b.dataset.f, n = `placeholder-${W}x${H}.${f}`;
+  if (f == 'svg') download(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="${$('#bg').value}"/><text x="50%" y="50%" fill="${$('#fg').value}" font-family="system-ui,sans-serif" font-weight="600" font-size="${Math.max(10, Math.min(W / label().length * 1.4, H / 4))}" text-anchor="middle" dominant-baseline="middle">${label().replace(/[<&]/g, '')}</text></svg>`], { type: 'image/svg+xml' }), n);
+  else download(await toBlob(render(), f == 'jpg' ? 'image/jpeg' : 'image/png', .9), n);
+});
+draw();
+})();
+</script>
+</body>
+</html>

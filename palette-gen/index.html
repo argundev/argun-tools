@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Color Palette Generator · Argun Tools</title>
+<meta name="description" content="Generate beautiful, harmonious colour palettes. Press space to shuffle, lock the colours you like and copy or export.">
+<meta property="og:title" content="Color Palette Generator · Argun Tools">
+<meta property="og:description" content="Generate beautiful, harmonious colour palettes. Press space to shuffle, lock the colours you like and copy or export.">
+<meta property="og:url" content="https://tools.argun.dev/palette-gen/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="palette-gen">
+<main class="tool"><div class="app">
+<div id="pal" style="display:grid;grid-template-columns:repeat(5,1fr);height:min(62vh,520px);border-radius:24px;overflow:hidden;border:1px solid var(--line)"></div>
+<div class="row between" style="margin-top:14px">
+  <div class="row"><button class="btn pri" id="go">Generate <kbd style="font-family:var(--mono);font-size:10.5px;opacity:.6;margin-left:4px">space</kbd></button><div class="seg" id="h" data-v="auto"><button data-v="auto">Auto</button><button data-v="analog">Analogous</button><button data-v="comp">Complementary</button><button data-v="triad">Triadic</button><button data-v="mono">Mono</button></div></div>
+  <div class="row"><button class="btn sm" id="css">Copy CSS</button><button class="btn sm" id="arr">Copy array</button></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, seg, copy, store } = UI;
+let cols = store.get('pg', null) || [], lock = cols.map(() => false);
+const hsl = (h, s, l) => { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('') };
+const R = (a, b) => a + Math.random() * (b - a);
+const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) / 255 };
+const har = seg($('#h'), gen);
+function gen() {
+  let m = har.get(); if (m == 'auto') m = ['analog', 'comp', 'triad', 'mono'][Math.random() * 4 | 0];
+  const h0 = R(0, 360), s0 = R(45, 85);
+  const hues = { analog: [-40, -20, 0, 20, 40], comp: [0, 15, 180, 195, 0], triad: [0, 120, 240, 20, 140], mono: [0, 0, 0, 0, 0] }[m];
+  const ls = m == 'mono' ? [18, 34, 52, 70, 88] : [R(20, 35), R(40, 55), R(55, 68), R(70, 82), R(85, 94)].sort(() => Math.random() - .5);
+  cols = hues.map((d, i) => lock[i] ? cols[i] : hsl((h0 + d + 360) % 360, m == 'mono' ? s0 : R(s0 - 15, s0 + 10), ls[i]));
+  store.set('pg', cols); draw();
+}
+function draw() {
+  $('#pal').innerHTML = cols.map((c, i) => { const fg = lum(c) > .55 ? '#111' : '#fff'; return `<div style="background:${c};color:${fg};display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:10px;padding:18px 6px;transition:background .5s var(--ease)">
+    <button data-l="${i}" title="Lock" style="width:38px;height:38px;border-radius:12px;color:${fg};background:${lock[i] ? 'rgba(0,0,0,.18)' : 'transparent'};font-size:17px">${lock[i] ? '🔒' : '🔓'}</button>
+    <button data-c="${c}" class="mono" style="color:${fg};font-size:clamp(12px,1.4vw,17px);font-weight:600">${c.toUpperCase().slice(1)}</button></div>` }).join('');
+}
+$('#pal').onclick = e => { const l = e.target.closest('[data-l]'), c = e.target.closest('[data-c]'); if (l) { lock[+l.dataset.l] = !lock[+l.dataset.l]; draw() } if (c) copy(c.dataset.c.toUpperCase()) };
+$('#go').onclick = gen;
+addEventListener('keydown', e => { if (e.code == 'Space' && !/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)) { e.preventDefault(); gen() } });
+$('#css').onclick = () => copy(':root {\n' + cols.map((c, i) => `  --color-${i + 1}: ${c};`).join('\n') + '\n}');
+$('#arr').onclick = () => copy(JSON.stringify(cols));
+if (cols.length == 5) { lock = cols.map(() => false); draw() } else { lock = [0, 0, 0, 0, 0].map(() => false); gen() }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Random Name Picker & Team Generator · Argun Tools</title>
+<meta name="description" content="Draw random names from a list for giveaways and raffles, or split people into fair random teams.">
+<meta property="og:title" content="Random Name Picker & Team Generator · Argun Tools">
+<meta property="og:description" content="Draw random names from a list for giveaways and raffles, or split people into fair random teams.">
+<meta property="og:url" content="https://tools.argun.dev/pick/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="pick">
+<main class="tool"><div class="app">
+<div class="cols side-l">
+  <div class="panel stack">
+    <label class="f"><span>Names — one per line</span><textarea class="in" id="names" style="min-height:260px">Ayşe
+Mehmet
+Zeynep
+Can
+Elif
+Mert
+Deniz
+Ece</textarea></label>
+    <div class="seg full" id="mode" data-v="pick"><button data-v="pick">Pick winners</button><button data-v="teams">Make teams</button></div>
+    <label class="f"><span id="nl">How many winners</span><input class="in mono" id="n" value="1"></label>
+    <button class="btn pri wide" id="go" style="height:50px">Draw</button>
+  </div>
+  <div class="panel" id="out" style="min-height:360px;display:grid;place-items:center;text-align:center"><span class="muted">Results appear here</span></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, seg, esc, store, copy } = UI;
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n };
+const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a };
+const mode = seg($('#mode'), m => { $('#nl').textContent = m == 'pick' ? 'How many winners' : 'Number of teams'; $('#n').value = m == 'pick' ? 1 : 2; $('#go').textContent = m == 'pick' ? 'Draw' : 'Make teams' });
+$('#names').value = store.get('pick', $('#names').value); $('#names').oninput = () => store.set('pick', $('#names').value);
+$('#go').onclick = () => {
+  const L = [...new Set($('#names').value.split('\n').map(s => s.trim()).filter(Boolean))]; if (!L.length) return;
+  const n = Math.max(1, Math.min(L.length, +$('#n').value || 1)), out = $('#out');
+  if (mode.get() == 'pick') {
+    let i = 0; const spin = setInterval(() => { out.innerHTML = `<div style="font-size:clamp(28px,5vw,48px);font-weight:600;letter-spacing:-.04em;opacity:.5">${esc(L[rnd(L.length)])}</div>`; if (++i > 18) { clearInterval(spin); const w = shuf(L).slice(0, n); out.innerHTML = `<div>${w.map((x, k) => `<div style="font-size:clamp(${n > 1 ? 22 : 32}px,5vw,${n > 1 ? 32 : 56}px);font-weight:650;letter-spacing:-.04em;animation:in .5s ${k * 80}ms var(--spring) both">🎉 ${esc(x)}</div>`).join('')}</div>`; out.onclick = () => copy(w.join('\n')) } }, 70);
+  } else {
+    const s = shuf(L), teams = Array.from({ length: n }, () => []); s.forEach((x, i) => teams[i % n].push(x));
+    out.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;width:100%;align-self:start">${teams.map((t, i) => `<div class="panel" style="text-align:left;animation:in .4s ${i * 60}ms var(--ease) both"><b>Team ${i + 1}</b><ul style="list-style:none;margin-top:8px;display:grid;gap:4px">${t.map(x => `<li class="small">${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+    out.onclick = () => copy(teams.map((t, i) => `Team ${i + 1}: ${t.join(', ')}`).join('\n'));
+  }
+};
+})();
+</script>
+</body>
+</html>

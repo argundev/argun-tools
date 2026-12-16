@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PX to REM Converter · Argun Tools</title>
+<meta name="description" content="Convert pixels to rem, em, points and percent for CSS, with a custom root font size and a handy reference table.">
+<meta property="og:title" content="PX to REM Converter · Argun Tools">
+<meta property="og:description" content="Convert pixels to rem, em, points and percent for CSS, with a custom root font size and a handy reference table.">
+<meta property="og:url" content="https://tools.argun.dev/px-rem/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="px-rem">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+UI.calc({
+  fields: [{ k: 'v', l: 'Value', v: '24', h: 1 }, { k: 'u', l: 'From', t: 'sel', o: [['px', 'px'], ['rem', 'rem / em'], ['pt', 'pt'], ['pct', '%']], h: 1 }, { k: 'b', l: 'Root font size (px)', v: '16' }],
+  run(v, { num, nf }) {
+    const b = num(v.b) || 16, x = num(v.v), px = v.u == 'px' ? x : v.u == 'rem' ? x * b : v.u == 'pt' ? x * 4 / 3 : x / 100 * b;
+    const tbl = [10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64].map(p => `<tr><td>${p}px</td><td>${nf(p / b, 4)}rem</td><td>${nf(p * .75, 2)}pt</td></tr>`).join('');
+    return { rows: [['Pixels', nf(px, 3) + 'px'], ['REM', nf(px / b, 4) + 'rem'], ['EM', nf(px / b, 4) + 'em'], ['Points', nf(px * .75, 3) + 'pt'], ['Percent', nf(px / b * 100, 2) + '%']],
+      html: `<div class="panel flush"><table style="width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13px">${tbl.replace(/<td>/g, '<td style="padding:8px 16px;border-bottom:1px solid var(--line)">')}</table></div>` };
+  }
+});
+</script>
+</body>
+</html>

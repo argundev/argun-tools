@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hash Generator — MD5, SHA-256, SHA-512 · Argun Tools</title>
+<meta name="description" content="Generate MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hashes for text or files, and verify a download's checksum. Files never leave your device.">
+<meta property="og:title" content="Hash Generator — MD5, SHA-256, SHA-512 · Argun Tools">
+<meta property="og:description" content="Generate MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hashes for text or files, and verify a download's checksum. Files never leave your device.">
+<meta property="og:url" content="https://tools.argun.dev/hash/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="hash">
+<main class="tool"><div class="app">
+<div class="cols">
+  <div class="stack">
+    <div class="panel stack" style="gap:8px"><h3 style="margin:0">Text</h3><textarea class="in mono" id="in" spellcheck="false" style="min-height:160px" placeholder="Type or paste text…"></textarea></div>
+    <div id="file"></div>
+    <div class="panel"><h3>Verify</h3><input class="in mono" id="cmp" placeholder="Paste an expected hash to compare"><p class="small" id="vr" style="margin-top:8px;min-height:20px"></p></div>
+  </div>
+  <div class="panel">
+    <h3>Hashes <span class="row" style="gap:6px"><span id="src" class="small muted" style="text-transform:none;letter-spacing:0"></span><label class="check small" style="text-transform:none;letter-spacing:0"><input type="checkbox" id="upc">Uppercase</label></span></h3>
+    <dl class="kv" id="kv"></dl>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, esc, bytes, icon } = UI;
+// compact MD5 (RFC 1321)
+function md5(u8) {
+  const K = new Int32Array(64), S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+  for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32);
+  const n = ((u8.length + 8 >>> 6) + 1) * 16, M = new Int32Array(n);
+  for (let i = 0; i < u8.length; i++) M[i >> 2] |= u8[i] << (i % 4 * 8);
+  M[u8.length >> 2] |= 0x80 << (u8.length % 4 * 8);
+  M[n - 2] = (u8.length * 8) >>> 0; M[n - 1] = Math.floor(u8.length / 0x20000000);
+  let a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476;
+  for (let o = 0; o < n; o += 16) {
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++) {
+      let F, g;
+      if (i < 16) { F = (B & C) | (~B & D); g = i } else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16 } else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16 } else { F = C ^ (B | ~D); g = 7 * i % 16 }
+      const s = S[(i >> 4) * 4 + i % 4], x = (A + F + K[i] + M[o + g]) | 0;
+      A = D; D = C; C = B; B = (B + ((x << s) | (x >>> (32 - s)))) | 0;
+    }
+    a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+  }
+  return [a0, b0, c0, d0].map(v => [0, 8, 16, 24].map(s => ((v >>> s) & 255).toString(16).padStart(2, '0')).join('')).join('');
+}
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+let res = {};
+async function hash(u8, label) {
+  $('#src').textContent = label;
+  res = { 'MD5': md5(u8) };
+  for (const a of ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512']) res[a] = hex(await crypto.subtle.digest(a, u8));
+  draw();
+}
+const ci = icon('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>');
+function draw() {
+  const up = $('#upc').checked, f = s => up ? s.toUpperCase() : s;
+  $('#kv').innerHTML = Object.entries(res).map(([k, v]) => `<dt>${k}</dt><dd>${f(v)}</dd><button data-k="${k}" title="Copy">${ci}</button>`).join('');
+  verify();
+}
+function verify() {
+  const c = $('#cmp').value.trim().toLowerCase().replace(/\s/g, ''); if (!c) return $('#vr').textContent = '';
+  const hit = Object.entries(res).find(([, v]) => v == c);
+  $('#vr').innerHTML = hit ? `<span class="badge g">✓ Match · ${hit[0]}</span>` : '<span class="badge o">✗ No match</span>';
+}
+$('#kv').onclick = e => { const b = e.target.closest('[data-k]'); if (b) copy($('#upc').checked ? res[b.dataset.k].toUpperCase() : res[b.dataset.k], b.dataset.k + ' copied') };
+$('#upc').onchange = draw; $('#cmp').oninput = verify;
+$('#in').oninput = () => hash(new TextEncoder().encode($('#in').value), UI.lang == 'tr' ? 'metin' : 'text');
+UI.drop($('#file'), { mini: true, title: 'Hash a file', hint: 'Drop any file — ISO, ZIP, installer…', icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>', noPaste: true, async onFiles([f]) {
+  $('#src').textContent = 'reading…';
+  hash(new Uint8Array(await f.arrayBuffer()), esc(f.name) + ' · ' + bytes(f.size));
+}});
+$('#in').oninput();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dictation — Speech to Text · Argun Tools</title>
+<meta name="description" content="Speak and see your words typed in real time. Free voice typing in many languages with punctuation commands. Copy or download the text.">
+<meta property="og:title" content="Dictation — Speech to Text · Argun Tools">
+<meta property="og:description" content="Speak and see your words typed in real time. Free voice typing in many languages with punctuation commands. Copy or download the text.">
+<meta property="og:url" content="https://tools.argun.dev/dictate/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="dictate">
+<main class="tool"><div class="app">
+<div class="cols side-l">
+  <div class="panel stack" style="align-items:center;text-align:center;position:sticky;top:14px">
+    <button id="mic" aria-label="Start dictation" style="width:120px;height:120px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;position:relative;margin:10px 0;transition:transform .3s var(--spring),background .2s">
+      <svg class="ico" viewBox="0 0 24 24" style="width:42px;height:42px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span id="ring" hidden style="position:absolute;inset:-10px;border-radius:50%;border:2px solid var(--accent);animation:pulse 1.4s ease-out infinite"></span>
+    </button>
+    <b id="state">Tap to start</b>
+    <label class="f" style="width:100%;text-align:left"><span>Language</span><select class="in" id="lang"></select></label>
+    <p class="note" style="text-align:left">Say “comma”, “period”, “question mark” or “new line” (English) — or “virgül”, “nokta”, “yeni satır” (Turkish).</p>
+    <p class="note" id="sup" style="text-align:left"></p>
+  </div>
+  <div class="panel stack" style="gap:8px">
+    <div style="position:relative">
+      <textarea class="in" id="t" style="min-height:420px;border:0;background:none;padding:4px;font-size:17px" placeholder="Your words appear here…"></textarea>
+    </div>
+    <div class="small muted" id="interim" style="min-height:22px;font-style:italic"></div>
+    <div class="row between"><span class="small muted" id="wc">0 words</span><div class="row" style="gap:4px"><button class="btn sm" id="clr">Clear</button><button class="btn sm" id="dl">Download .txt</button><button class="btn sm pri" id="cp">Copy</button></div></div>
+  </div>
+</div>
+<style>@keyframes pulse{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.25);opacity:0}}</style>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, download, store, toast } = UI;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const LANGS = [['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['tr-TR', 'Türkçe'], ['de-DE', 'Deutsch'], ['fr-FR', 'Français'], ['es-ES', 'Español'], ['it-IT', 'Italiano'], ['pt-BR', 'Português (BR)'], ['nl-NL', 'Nederlands'], ['ru-RU', 'Русский'], ['ar-SA', 'العربية'], ['ja-JP', '日本語'], ['ko-KR', '한국어'], ['zh-CN', '中文'], ['hi-IN', 'हिन्दी'], ['pl-PL', 'Polski']];
+$('#lang').innerHTML = LANGS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+$('#lang').value = store.get('dict-lang', LANGS.find(l => l[0].slice(0, 2) == (navigator.language || 'en').slice(0, 2))?.[0] || 'en-US');
+$('#lang').onchange = () => { store.set('dict-lang', $('#lang').value); if (rec) { stop(); start() } };
+const t = $('#t'); t.value = store.get('dict-text', '');
+const wc = () => { $('#wc').textContent = (t.value.match(/\S+/g) || []).length + ' words'; store.set('dict-text', t.value) };
+t.oninput = wc; wc();
+if (!SR) { $('#sup').innerHTML = '<b>Not supported in this browser.</b> Dictation works in Chrome, Edge and Safari.'; $('#mic').disabled = true; $('#mic').style.opacity = .4; return }
+$('#sup').textContent = 'Your browser may send audio to its speech service (e.g. Google in Chrome, Apple in Safari) to convert it to text.';
+const CMD = [[/\s*(?<!\p{L})(comma|virgül)(?!\p{L})/giu, ','], [/\s*(?<!\p{L})(period|full stop|nokta)(?!\p{L})/giu, '.'], [/\s*(?<!\p{L})(question mark|soru işareti)(?!\p{L})/giu, '?'], [/\s*(?<!\p{L})(exclamation mark|ünlem)(?!\p{L})/giu, '!'], [/\s*(?<!\p{L})(colon|iki nokta)(?!\p{L})/giu, ':'], [/\s*(?<!\p{L})(new line|yeni satır)(?!\p{L})\s*/giu, '\n'], [/\s*(?<!\p{L})(new paragraph|yeni paragraf)(?!\p{L})\s*/giu, '\n\n']];
+const fix = s => { CMD.forEach(([r, v]) => s = s.replace(r, v)); return s };
+let rec = null, want = false;
+function start() {
+  rec = new SR(); rec.lang = $('#lang').value; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) {
+        let s = fix(r[0].transcript.trim());
+        const v = t.value, end = /[.!?\n]\s*$/.test(v) || !v.trim();
+        if (end) s = s.charAt(0).toLocaleUpperCase($('#lang').value) + s.slice(1);
+        t.value = v + (v && !/[\s\n]$/.test(v) && !/^[,.?!:\n]/.test(s) ? ' ' : '') + s; wc(); t.scrollTop = t.scrollHeight;
+      } else interim += r[0].transcript;
+    }
+    $('#interim').textContent = interim;
+  };
+  rec.onerror = e => { if (e.error == 'not-allowed') { toast('Microphone access was blocked'); want = false } else if (e.error == 'no-speech') {} else toast('Speech error: ' + e.error) };
+  rec.onend = () => { if (want) { try { rec.start() } catch (e) {} } else ui(false) };
+  want = true; rec.start(); ui(true);
+}
+function stop() { want = false; if (rec) rec.stop(); rec = null; ui(false); $('#interim').textContent = '' }
+function ui(on) { $('#ring').hidden = !on; $('#mic').style.background = on ? 'var(--accent)' : 'var(--fg)'; $('#mic').style.color = on ? 'var(--on-accent)' : 'var(--bg)'; $('#state').textContent = on ? 'Listening… tap to stop' : 'Tap to start' }
+$('#mic').onclick = () => rec ? stop() : start();
+$('#cp').onclick = () => copy(t.value);
+$('#dl').onclick = () => download(new Blob([t.value], { type: 'text/plain' }), 'dictation.txt');
+$('#clr').onclick = () => { t.value = ''; wc() };
+})();
+</script>
+</body>
+</html>

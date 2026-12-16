@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Password Generator · Argun Tools</title>
+<meta name="description" content="Generate strong random passwords and easy-to-type passphrases with a strength meter. Created locally with your browser's secure random generator.">
+<meta property="og:title" content="Password Generator · Argun Tools">
+<meta property="og:description" content="Generate strong random passwords and easy-to-type passphrases with a strength meter. Created locally with your browser's secure random generator.">
+<meta property="og:url" content="https://tools.argun.dev/password/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="password">
+<main class="tool"><div class="app">
+<div class="cols side-l">
+  <div class="panel stack">
+    <div class="seg full" id="mode" data-v="pw"><button data-v="pw">Password</button><button data-v="pp">Passphrase</button><button data-v="pin">PIN</button></div>
+    <div id="pwO" class="stack">
+      <label class="f"><span>Length <b id="lv"></b></span><input type="range" id="len" min="6" max="64" value="20"></label>
+      <label class="check"><input type="checkbox" id="up" checked>Uppercase A–Z</label>
+      <label class="check"><input type="checkbox" id="lo" checked>Lowercase a–z</label>
+      <label class="check"><input type="checkbox" id="num" checked>Numbers 0–9</label>
+      <label class="check"><input type="checkbox" id="sym" checked>Symbols !@#$…</label>
+      <label class="check"><input type="checkbox" id="amb">Avoid look-alikes (l, 1, O, 0)</label>
+    </div>
+    <div id="ppO" class="stack" hidden>
+      <label class="f"><span>Words <b id="wv"></b></span><input type="range" id="words" min="3" max="10" value="5"></label>
+      <label class="f"><span>Separator</span><select class="in" id="sep"><option value="-">Dash  -</option><option value=".">Dot  .</option><option value="_">Underscore  _</option><option value=" ">Space</option><option value="">None</option></select></label>
+      <label class="check"><input type="checkbox" id="cap" checked>Capitalise words</label>
+      <label class="check"><input type="checkbox" id="addn" checked>Add a number</label>
+    </div>
+    <div id="pinO" class="stack" hidden>
+      <label class="f"><span>Digits <b id="dv"></b></span><input type="range" id="digits" min="4" max="12" value="6"></label>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="panel">
+      <div class="copyrow"><div class="out" id="pw" style="font-size:clamp(17px,2.4vw,24px);padding:18px;letter-spacing:.02em;word-break:break-all"></div></div>
+      <div class="progress" style="margin-top:14px;height:8px"><i id="bar"></i></div>
+      <div class="row between small" style="margin-top:8px"><b id="lbl"></b><span class="muted mono" id="bits"></span></div>
+      <div class="row" style="margin-top:14px"><button class="btn pri grow" id="cp">Copy</button><button class="btn grow" id="re">Generate new</button></div>
+    </div>
+    <div class="panel"><h3>More ideas <span class="small muted" style="text-transform:none;letter-spacing:0">click to copy</span></h3><div id="more" class="stack" style="gap:6px"></div></div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, seg, store } = UI;
+const rnd = n => { const lim = Math.floor(0x100000000 / n) * n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n };
+const pick = s => s[rnd(s.length)];
+const C = 'bcdfghjklmnprstvz', V = 'aeiou';
+const mode = seg($('#mode'), m => { $('#pwO').hidden = m != 'pw'; $('#ppO').hidden = m != 'pp'; $('#pinO').hidden = m != 'pin'; gen() });
+function one() {
+  const m = mode.get();
+  if (m == 'pin') { const n = +$('#digits').value; return { s: Array.from({ length: n }, () => rnd(10)).join(''), bits: n * Math.log2(10) } }
+  if (m == 'pp') {
+    const n = +$('#words').value; let bits = 0;
+    const ws = Array.from({ length: n }, () => { const syl = 2 + rnd(2); bits += Math.log2(2); let w = ''; for (let i = 0; i < syl; i++) w += pick(C) + pick(V); bits += syl * Math.log2(C.length * V.length); return $('#cap').checked ? w[0].toUpperCase() + w.slice(1) : w });
+    if ($('#addn').checked) { const i = rnd(ws.length); ws[i] += rnd(10); bits += Math.log2(10 * ws.length) }
+    return { s: ws.join($('#sep').value), bits };
+  }
+  const amb = $('#amb').checked, sets = [];
+  if ($('#up').checked) sets.push(amb ? 'ABCDEFGHJKLMNPQRSTUVWXYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  if ($('#lo').checked) sets.push(amb ? 'abcdefghijkmnopqrstuvwxyz' : 'abcdefghijklmnopqrstuvwxyz');
+  if ($('#num').checked) sets.push(amb ? '23456789' : '0123456789');
+  if ($('#sym').checked) sets.push('!@#$%^&*()-_=+[]{};:,.?/');
+  if (!sets.length) sets.push('abcdefghijklmnopqrstuvwxyz');
+  const all = sets.join(''), n = +$('#len').value;
+  const a = sets.map(pick); while (a.length < n) a.push(pick(all));
+  for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]] }
+  return { s: a.slice(0, n).join(''), bits: n * Math.log2(all.length) };
+}
+const color = s => s.replace(/./g, c => /\d/.test(c) ? `<span style="color:var(--b)">${c}</span>` : /[^A-Za-z0-9 ]/.test(c) ? `<span style="color:var(--o)">${c.replace('<', '&lt;').replace('>', '&gt;').replace('&', '&amp;')}</span>` : c);
+let cur = '';
+function gen() {
+  $('#lv').textContent = $('#len').value; $('#wv').textContent = $('#words').value; $('#dv').textContent = $('#digits').value;
+  const r = one(); cur = r.s; $('#pw').innerHTML = color(r.s);
+  const b = r.bits, lv = b < 36 ? ['Weak', 'var(--o)'] : b < 60 ? ['Fair', 'var(--y)'] : b < 90 ? ['Strong', 'var(--g)'] : ['Very strong', 'var(--g)'];
+  $('#bar').style.width = Math.min(100, b / 1.28) + '%'; $('#bar').style.background = lv[1];
+  $('#lbl').textContent = lv[0]; $('#lbl').style.color = lv[1];
+  const yrs = 2 ** b / 1e11 / 2 / 31557600;
+  $('#bits').textContent = `${Math.round(b)} bits · ${yrs < 1 / 365 ? 'cracked instantly' : yrs < 1 ? '~' + Math.ceil(yrs * 365) + ' days' : yrs < 1e6 ? '~' + Math.round(yrs).toLocaleString() + ' years' : 'centuries+'} to crack`;
+  $('#more').innerHTML = Array.from({ length: 5 }, () => `<button class="out" style="text-align:left;cursor:pointer;min-height:0;padding:9px 12px">${color(one().s)}</button>`).join('');
+}
+$('#more').onclick = e => { const b = e.target.closest('button'); if (b) copy(b.textContent) };
+document.querySelector('.app').addEventListener('input', e => { if (e.target.closest('.panel')) gen() });
+$('#re').onclick = gen; $('#cp').onclick = () => copy(cur, 'Password copied');
+gen();
+})();
+</script>
+</body>
+</html>

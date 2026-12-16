@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Screenshot Frame · Argun Tools</title>
+<meta name="description" content="Make screenshots share-ready: gradient backgrounds, padding, rounded corners, shadow and a window frame. Export a crisp PNG.">
+<meta property="og:title" content="Screenshot Frame · Argun Tools">
+<meta property="og:description" content="Make screenshots share-ready: gradient backgrounds, padding, rounded corners, shadow and a window frame. Export a crisp PNG.">
+<meta property="og:url" content="https://tools.argun.dev/frame/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="frame">
+<main class="tool"><div class="app">
+<div id="drop"></div>
+<div id="work" hidden>
+  <div class="cols side">
+    <div class="view checker" style="padding:14px"><canvas id="cv" style="max-height:74vh;border-radius:4px"></canvas></div>
+    <div class="stack">
+      <div class="panel stack">
+        <div class="f"><span>Background</span><div class="row" id="bgs" style="gap:6px"></div></div>
+        <div class="f"><span>Canvas</span><div class="seg full" id="ar" data-v="auto"><button data-v="auto">Auto</button><button data-v="1">1:1</button><button data-v="1.7778">16:9</button><button data-v="0.8">4:5</button><button data-v="0.5625">9:16</button></div></div>
+        <label class="f"><span>Padding <b id="pv"></b></span><input type="range" id="pad" min="0" max="25" value="10"></label>
+        <label class="f"><span>Corners <b id="rv"></b></span><input type="range" id="rad" min="0" max="40" value="14"></label>
+        <label class="f"><span>Shadow <b id="shv"></b></span><input type="range" id="sh" min="0" max="100" value="50"></label>
+        <div class="f"><span>Window</span><div class="seg full" id="win" data-v="mac"><button data-v="none">None</button><button data-v="mac">macOS</button><button data-v="browser">Browser</button></div></div>
+        <label class="f" id="urlF" hidden><span>Address</span><input class="in" id="url" value="argun.dev"></label>
+      </div>
+      <div class="panel stack" style="gap:8px">
+        <button class="btn pri wide" id="dl">Download PNG</button>
+        <button class="btn wide" id="cp">Copy image</button>
+        <button class="btn wide" id="new">New screenshot</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, download, loadImage, toBlob, canvas, seg, toast, base } = UI;
+const BG = [['#ff9a8b', '#ff6a88', '#ff99ac'], ['#3355ff', '#8b5cf6'], ['#1fb07a', '#12a5b8'], ['#f5a524', '#ff5a36'], ['#0e0e0e', '#3a3a38'], ['#e8e8e2', '#ffffff'], ['#a1c4fd', '#c2e9fb'], ['#fbc2eb', '#a6c1ee'], ['#232526', '#414345'], ['none']];
+let img, name, bg = 0;
+$('#bgs').innerHTML = BG.map((g, i) => `<button data-i="${i}" style="width:34px;height:34px;border-radius:10px;border:1px solid var(--line);${g[0] == 'none' ? '' : `background:linear-gradient(135deg,${g.join(',')})`}" class="${g[0] == 'none' ? 'checker' : ''}"></button>`).join('');
+const mark = () => $('#bgs').querySelectorAll('button').forEach(b => b.style.outline = +b.dataset.i == bg ? '2px solid var(--fg)' : '');
+$('#bgs').onclick = e => { const b = e.target.closest('button'); if (b) { bg = +b.dataset.i; mark(); draw() } };
+const ar = seg($('#ar'), draw), win = seg($('#win'), v => { $('#urlF').hidden = v != 'browser'; draw() });
+['pad', 'rad', 'sh', 'url'].forEach(id => $('#' + id).addEventListener('input', draw));
+UI.drop($('#drop'), { accept: 'image/*', title: 'Drop a screenshot', hint: 'or paste straight from your clipboard with ⌘V', onFiles: async ([f]) => { try { img = await loadImage(f); name = base(f.name); $('#drop').hidden = true; $('#work').hidden = false; mark(); draw() } catch (e) { toast(e.message) } } });
+$('#new').onclick = () => { $('#work').hidden = true; $('#drop').hidden = false };
+function render() {
+  const iw = img.naturalWidth, ih = img.naturalHeight, u = Math.max(iw, ih) / 1000;
+  const bar = win.get() == 'none' ? 0 : Math.round((win.get() == 'mac' ? 34 : 44) * u * 1.2);
+  const fw = iw, fh = ih + bar, pad = Math.round(Math.max(fw, fh) * +$('#pad').value / 100);
+  let W = fw + pad * 2, H = fh + pad * 2; const a = ar.get();
+  if (a != 'auto') { const r = +a; if (W / H > r) H = Math.round(W / r); else W = Math.round(H * r) }
+  const c = canvas(W, H), x = c.getContext('2d'), g = BG[bg];
+  if (g[0] != 'none') { const gr = x.createLinearGradient(0, 0, W, H); g.forEach((col, i) => gr.addColorStop(i / (g.length - 1), col)); x.fillStyle = gr; x.fillRect(0, 0, W, H) }
+  const X = (W - fw) / 2, Y = (H - fh) / 2, R = +$('#rad').value * u * 1.4, s = +$('#sh').value / 100;
+  if (s) { x.save(); x.shadowColor = `rgba(0,0,0,${.15 + s * .3})`; x.shadowBlur = 80 * u * s; x.shadowOffsetY = 30 * u * s; x.fillStyle = '#000'; x.beginPath(); x.roundRect(X, Y, fw, fh, R); x.fill(); x.restore() }
+  x.save(); x.beginPath(); x.roundRect(X, Y, fw, fh, R); x.clip();
+  if (bar) {
+    const dark = bg == 4 || bg == 8; x.fillStyle = dark ? '#1c1c1b' : '#f2f2ef'; x.fillRect(X, Y, fw, bar);
+    x.fillStyle = dark ? '#2a2a28' : '#e2e2dc'; x.fillRect(X, Y + bar - Math.max(1, u), fw, Math.max(1, u));
+    ['#ff5f57', '#febc2e', '#28c840'].forEach((col, i) => { x.fillStyle = col; x.beginPath(); x.arc(X + bar * .55 + i * bar * .42, Y + bar / 2, bar * .13, 0, 7); x.fill() });
+    if (win.get() == 'browser') {
+      const bw = Math.min(fw * .5, 520 * u * 1.2), bx = X + (fw - bw) / 2, bh = bar * .56;
+      x.fillStyle = dark ? '#2a2a28' : '#ffffff'; x.beginPath(); x.roundRect(bx, Y + (bar - bh) / 2, bw, bh, bh / 2); x.fill();
+      x.fillStyle = dark ? '#aaa' : '#666'; x.font = `500 ${bh * .48}px Geist, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText($('#url').value, bx + bw / 2, Y + bar / 2);
+    }
+  }
+  x.drawImage(img, X, Y + bar); x.restore();
+  return c;
+}
+function draw() {
+  if (!img) return;
+  $('#pv').textContent = $('#pad').value + '%'; $('#rv').textContent = $('#rad').value; $('#shv').textContent = $('#sh').value;
+  const c = render(), cv = $('#cv'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0);
+}
+$('#dl').onclick = async () => download(await toBlob(render()), name + '-framed.png');
+$('#cp').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': toBlob(render()) })]); toast('Image copied') } catch (e) { toast('Copy not supported — use Download') } };
+})();
+</script>
+</body>
+</html>

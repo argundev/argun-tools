@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CSS Minifier & Beautifier · Argun Tools</title>
+<meta name="description" content="Minify CSS to shrink file size or beautify minified CSS to make it readable again. See how many bytes you save.">
+<meta property="og:title" content="CSS Minifier & Beautifier · Argun Tools">
+<meta property="og:description" content="Minify CSS to shrink file size or beautify minified CSS to make it readable again. See how many bytes you save.">
+<meta property="og:url" content="https://tools.argun.dev/css/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="css">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const min = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{}:;,>+~])\s*/g, '$1').replace(/;}/g, '}').replace(/(^|[^\w-])0(?:px|em|rem|%)/g, '$10').replace(/#([0-9a-f])\1([0-9a-f])\2([0-9a-f])\3\b/gi, '#$1$2$3').trim();
+const pretty = (s, ind) => { let d = 0, out = ''; s = min(s); for (let i = 0; i < s.length; i++) { const c = s[i]; if (c == '{') { out += ' {\n' + ind.repeat(++d) } else if (c == '}') { out = out.replace(/\s*$/, ''); out += (out.endsWith('{') ? '' : ';') + '\n' + ind.repeat(--d) + '}\n' + (d ? ind.repeat(d) : '\n') } else if (c == ';') out += ';\n' + ind.repeat(d); else if (c == ':' && d && !/[a-z-]*\($/.test(out.slice(-20))) out += ': '; else if (c == ',' && !d) out += ',\n'; else out += c } return out.replace(/\n{3,}/g, '\n\n').replace(/;\n(\s*)}/g, ';\n$1}').trim() };
+UI.calc({
+  fields: [{ k: 'm', l: 'Mode', t: 'seg', o: [['min', 'Minify'], ['pretty', 'Beautify']] }, { k: 'c', l: 'CSS', t: 'area', mono: 1, rows: 320, v: '/* Card */\n.card {\n  display: flex;\n  padding: 0px 16px;\n  color: #ffffff;\n  margin: 0 auto;\n}\n\n.card:hover,\n.card:focus {\n  transform: translateY(-2px);\n}' }],
+  takeText: 'c', outRows: 340, dl: 'styles.css',
+  run(v, { nf }) { const o = v.m == 'min' ? min(v.c) : pretty(v.c, '  '); const a = new Blob([v.c]).size, b = new Blob([o]).size; return { text: o, stats: [['Before', nf(a, 0) + ' B'], ['After', nf(b, 0) + ' B', 1], ['Saved', nf((1 - b / a) * 100, 1) + '%']] } }
+});
+})();
+</script>
+</body>
+</html>

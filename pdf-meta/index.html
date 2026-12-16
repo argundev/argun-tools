@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PDF Metadata Editor · Argun Tools</title>
+<meta name="description" content="View and edit a PDF's title, author, subject and keywords, or remove its metadata before sharing.">
+<meta property="og:title" content="PDF Metadata Editor · Argun Tools">
+<meta property="og:description" content="View and edit a PDF's title, author, subject and keywords, or remove its metadata before sharing.">
+<meta property="og:url" content="https://tools.argun.dev/pdf-meta/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="pdf-meta">
+<main class="tool"><div class="app">
+<div class="cols side-l">
+  <div class="stack"><div id="drop"></div><div class="panel" id="facts" hidden><h3>File</h3><dl class="kv" id="kv" style="grid-template-columns:auto 1fr"></dl></div></div>
+  <div class="panel stack" id="ed" style="opacity:.45;pointer-events:none">
+    <label class="f"><span>Title</span><input class="in" id="ti"></label>
+    <label class="f"><span>Author</span><input class="in" id="au"></label>
+    <label class="f"><span>Subject</span><input class="in" id="su"></label>
+    <label class="f"><span>Keywords (comma separated)</span><input class="in" id="ke"></label>
+    <div class="fields two"><label class="f"><span>Creator</span><input class="in" id="cr"></label><label class="f"><span>Producer</span><input class="in" id="pr"></label></div>
+    <div class="row"><button class="btn pri" id="save">Save PDF</button><button class="btn" id="wipe">Remove all metadata</button></div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script><script src="../assets/vendor/pdf-lib.min.js"></script>
+<script>
+(() => {
+const { $, download, base, toast, bytes: B, esc } = UI;
+let doc, name, size;
+UI.drop($('#drop'), { accept: 'application/pdf,.pdf', mini: true, title: 'Choose a PDF', hint: 'Drop or click', icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>', async onFiles([f]) {
+  try { doc = await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false }) } catch (e) { return toast('Could not read this PDF') }
+  name = base(f.name); size = f.size;
+  $('#ti').value = doc.getTitle() || ''; $('#au').value = doc.getAuthor() || ''; $('#su').value = doc.getSubject() || ''; $('#ke').value = doc.getKeywords() || ''; $('#cr').value = doc.getCreator() || ''; $('#pr').value = doc.getProducer() || '';
+  const pg = doc.getPage(0).getSize(), d = x => x ? x.toLocaleString() : '—';
+  $('#kv').innerHTML = [['Name', esc(f.name)], ['Size', B(size)], ['Pages', doc.getPageCount()], ['Page size', `${Math.round(pg.width * .3528)} × ${Math.round(pg.height * .3528)} mm`], ['Created', d(doc.getCreationDate())], ['Modified', d(doc.getModificationDate())]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('#facts').hidden = false; $('#ed').style.cssText = '';
+}});
+async function save(wipe) {
+  const s = (k, v) => doc['set' + k](v);
+  if (wipe) { ['Title', 'Author', 'Subject', 'Creator', 'Producer'].forEach(k => s(k, '')); doc.setKeywords([]); doc.setCreationDate(new Date(0)); doc.setModificationDate(new Date(0)) }
+  else { s('Title', $('#ti').value); s('Author', $('#au').value); s('Subject', $('#su').value); doc.setKeywords($('#ke').value.split(',').map(x => x.trim()).filter(Boolean)); s('Creator', $('#cr').value); s('Producer', $('#pr').value); doc.setModificationDate(new Date()) }
+  download(new Blob([await doc.save({ updateFieldAppearances: false })], { type: 'application/pdf' }), name + (wipe ? '-clean' : '-edited') + '.pdf');
+}
+$('#save').onclick = () => save(false); $('#wipe').onclick = () => save(true);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Number Base Converter · Argun Tools</title>
+<meta name="description" content="Convert numbers between binary, octal, decimal, hexadecimal and any base from 2 to 36. Handles big integers.">
+<meta property="og:title" content="Number Base Converter · Argun Tools">
+<meta property="og:description" content="Convert numbers between binary, octal, decimal, hexadecimal and any base from 2 to 36. Handles big integers.">
+<meta property="og:url" content="https://tools.argun.dev/base/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="base">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const toBig = (s, b) => { s = s.trim().toLowerCase().replace(/^0[xbo]/, '').replace(/[\s_]/g, ''); const neg = s.startsWith('-'); if (neg) s = s.slice(1); if (!s) return null; let n = 0n; for (const c of s) { const d = parseInt(c, 36); if (isNaN(d) || d >= b) return null; n = n * BigInt(b) + BigInt(d) } return neg ? -n : n };
+const grp = (s, n) => s.replace(new RegExp(`\\B(?=(.{${n}})+$)`, 'g'), ' ');
+UI.calc({
+  fields: [{ k: 'v', l: 'Number', t: 'text', v: '255' }, { k: 'b', l: 'Input base', t: 'sel', v: '10', o: [['2', 'Binary (2)'], ['8', 'Octal (8)'], ['10', 'Decimal (10)'], ['16', 'Hexadecimal (16)'], ...Array.from({ length: 35 }, (_, i) => [String(i + 2), 'Base ' + (i + 2)]).filter(x => ![2, 8, 10, 16].includes(+x[0]))] }, { k: 'o', l: 'Also show base', t: 'range', min: 2, max: 36, v: 36 }],
+  run(v) {
+    const n = toBig(v.v, +v.b); if (n == null) return { note: 'Not a valid number in this base.' };
+    const neg = n < 0n, a = neg ? -n : n, s = b => (neg ? '-' : '') + a.toString(b);
+    return { rows: [['Binary', grp(s(2), 4)], ['Octal', s(8)], ['Decimal', grp(s(10), 3).replace(/ /g, ',')], ['Hex', s(16).toUpperCase()], ['Base ' + v.o, s(+v.o).toUpperCase()], ['Bits', a.toString(2).length]] };
+  }
+});
+})();
+</script>
+</body>
+</html>

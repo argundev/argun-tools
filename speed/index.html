@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Speed, Distance & Time Calculator · Argun Tools</title>
+<meta name="description" content="Solve for speed, distance or time — plus running pace per km and per mile.">
+<meta property="og:title" content="Speed, Distance & Time Calculator · Argun Tools">
+<meta property="og:description" content="Solve for speed, distance or time — plus running pace per km and per mile.">
+<meta property="og:url" content="https://tools.argun.dev/speed/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="speed">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+UI.calc({
+  fields: [{ k: 's', l: 'Solve for', t: 'seg', o: [['v', 'Speed'], ['d', 'Distance'], ['t', 'Time']] }, { k: 'd', l: 'Distance (km)', v: '10', h: 1 }, { k: 'v', l: 'Speed (km/h)', v: '12', h: 1 }, { k: 't', l: 'Time (h:mm:ss)', v: '0:50:00' }],
+  run(v, { num, nf }) {
+    const tp = String(v.t).split(':').map(Number); while (tp.length < 3) tp.unshift(0); let T = tp[0] + tp[1] / 60 + tp[2] / 3600, D = num(v.d), V = num(v.v);
+    if (v.s == 'v') V = D / T; else if (v.s == 'd') D = V * T; else T = D / V;
+    const hms = h => { const s = Math.round(h * 3600); return `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` };
+    const pace = 60 / V, ps = m => `${Math.floor(m)}:${String(Math.round(m % 1 * 60)).padStart(2, '0')}`;
+    return { stats: [['Speed', nf(V, 2) + ' km/h', v.s == 'v'], ['Distance', nf(D, 2) + ' km', v.s == 'd'], ['Time', hms(T), v.s == 't']], rows: [['Pace', ps(pace) + ' /km'], ['Pace (mile)', ps(pace * 1.609344) + ' /mi'], ['Speed (mph)', nf(V / 1.609344, 2)], ['Speed (m/s)', nf(V / 3.6, 2)]] };
+  }
+});
+</script>
+</body>
+</html>

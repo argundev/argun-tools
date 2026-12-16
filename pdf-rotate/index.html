@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rotate PDF Pages · Argun Tools</title>
+<meta name="description" content="Rotate all pages of a PDF or just the ones you click, then save. Free and private.">
+<meta property="og:title" content="Rotate PDF Pages · Argun Tools">
+<meta property="og:description" content="Rotate all pages of a PDF or just the ones you click, then save. Free and private.">
+<meta property="og:url" content="https://tools.argun.dev/pdf-rotate/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="pdf-rotate">
+<main class="tool"><div class="app">
+<div id="drop"></div>
+<div id="work" hidden>
+  <div class="panel row between" style="margin-bottom:14px"><div class="row"><button class="btn" id="l">↺ All left</button><button class="btn" id="r">↻ All right</button><button class="btn" id="z">Reset</button></div><div class="row"><span class="small muted">Click a page to rotate it</span><button class="btn pri" id="save">Save PDF</button><button class="btn" id="new">New PDF</button></div></div>
+  <ul id="pages" style="list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px"></ul>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script><script src="../assets/vendor/pdf.min.js"></script><script src="../assets/vendor/pdf-lib.min.js"></script>
+<script>
+(() => {
+const { $, $$, download, toast, base } = UI;
+pdfjsLib.GlobalWorkerOptions.workerSrc = '../assets/vendor/pdf.worker.min.js';
+let bytes, rot = [], name;
+UI.drop($('#drop'), { accept: 'application/pdf,.pdf', title: 'Drop a PDF', hint: 'or click to choose a file', icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>', async onFiles([f]) {
+  bytes = new Uint8Array(await f.arrayBuffer()); name = base(f.name); let d;
+  try { d = await pdfjsLib.getDocument({ data: bytes.slice() }).promise } catch (e) { return toast('Could not read this PDF') }
+  rot = Array(d.numPages).fill(0); $('#drop').hidden = true; $('#work').hidden = false;
+  $('#pages').innerHTML = rot.map((_, i) => `<li><button data-p="${i}" class="panel" style="padding:10px;width:100%"><div style="aspect-ratio:1;display:grid;place-items:center"><canvas data-t="${i}" style="max-width:86%;max-height:86%;box-shadow:0 4px 14px -6px rgba(0,0,0,.3);transition:transform .45s var(--spring)"></canvas></div><span class="small">${i + 1}</span></button></li>`).join('');
+  for (let i = 0; i < rot.length; i++) { const p = await d.getPage(i + 1), v = p.getViewport({ scale: .3 }), c = $(`[data-t="${i}"]`); c.width = v.width; c.height = v.height; await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise }
+}});
+const draw = () => $$('[data-t]').forEach(c => c.style.transform = `rotate(${rot[+c.dataset.t]}deg)`);
+$('#pages').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { rot[+b.dataset.p] += 90; draw() } };
+$('#l').onclick = () => { rot = rot.map(r => r - 90); draw() }; $('#r').onclick = () => { rot = rot.map(r => r + 90); draw() }; $('#z').onclick = () => { rot = rot.map(() => 0); draw() };
+$('#save').onclick = async () => { const { PDFDocument, degrees } = PDFLib, d = await PDFDocument.load(bytes, { ignoreEncryption: true }); d.getPages().forEach((p, i) => p.setRotation(degrees((((p.getRotation().angle + rot[i]) % 360) + 360) % 360))); download(new Blob([await d.save()], { type: 'application/pdf' }), name + '-rotated.pdf') };
+$('#new').onclick = () => { $('#work').hidden = true; $('#drop').hidden = false };
+})();
+</script>
+</body>
+</html>

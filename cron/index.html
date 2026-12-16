@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cron Expression Explainer · Argun Tools</title>
+<meta name="description" content="Translate cron expressions into plain language and see the next run times. Includes presets for common schedules.">
+<meta property="og:title" content="Cron Expression Explainer · Argun Tools">
+<meta property="og:description" content="Translate cron expressions into plain language and see the next run times. Includes presets for common schedules.">
+<meta property="og:url" content="https://tools.argun.dev/cron/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="cron">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const ALIAS = { '@yearly': '0 0 1 1 *', '@annually': '0 0 1 1 *', '@monthly': '0 0 1 * *', '@weekly': '0 0 * * 0', '@daily': '0 0 * * *', '@midnight': '0 0 * * *', '@hourly': '0 * * * *' };
+function field(s, lo, hi, names) {
+  if (names) s = s.toUpperCase().replace(/[A-Z]{3}/g, m => { const i = names.findIndex(n => n.toUpperCase() == m); return i < 0 ? m : i });
+  const set = new Set();
+  for (const part of s.split(',')) { const m = part.match(/^(\*|(\d+)(?:-(\d+))?)(?:\/(\d+))?$/); if (!m) throw new Error('Invalid field: ' + part); let a = m[1] == '*' ? lo : +m[2], b = m[1] == '*' ? hi : m[3] != null ? +m[3] : m[4] ? hi : a; const st = +(m[4] || 1); if (a < lo || b > hi) throw new Error('Out of range: ' + part); for (let i = a; i <= b; i += st) set.add(i == 7 && hi == 7 ? 0 : i) }
+  return set;
+}
+function descTR(f, raw) {
+  const [mi, h, dom, mon, dow] = raw, list = (s, n) => [...s].sort((a, b) => a - b).map(n).join(', '), MT = ['', 'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'], DT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+  const t = mi == '*' && h == '*' ? 'her dakika' : /^\*\/\d+$/.test(mi) && h == '*' ? `her ${mi.slice(2)} dakikada bir` : mi.match(/^\d+$/) && h == '*' ? `her saatin ${mi}. dakikasında` : mi.match(/^\d+$/) && h.match(/^\d+$/) ? `saat ${h.padStart(2, '0')}:${mi.padStart(2, '0')}’de` : `saat ${list(f[1], x => x)} için ${list(f[0], x => x)}. dakikalarda`;
+  const d = dom != '*' ? `ayın ${list(f[2], x => x)}. gününde, ` : '', w = dow != '*' ? `${list(f[4], x => DT[x])} günleri, ` : '', m = mon != '*' ? `${list(f[3], x => MT[x])} aylarında, ` : '';
+  return (m + d + w + t).replace(/^./, c => c.toLocaleUpperCase('tr'));
+}
+function desc(f, raw) { if (UI.lang == 'tr') return descTR(f, raw);
+  const [mi, h, dom, mon, dow] = raw, list = (s, n) => [...s].sort((a, b) => a - b).map(n).join(', ');
+  const t = mi == '*' && h == '*' ? 'every minute' : /^\*\/\d+$/.test(mi) && h == '*' ? `every ${mi.slice(2)} minutes` : mi.match(/^\d+$/) && h == '*' ? `at minute ${mi} of every hour` : mi.match(/^\d+$/) && h.match(/^\d+$/) ? `at ${h.padStart(2, '0')}:${mi.padStart(2, '0')}` : `at minute ${list(f[0], x => x)} past hour ${list(f[1], x => x)}`;
+  const d = dom != '*' ? ` on day ${list(f[2], x => x)} of the month` : '', m = mon != '*' ? ` in ${list(f[3], x => MON[x])}` : '', w = dow != '*' ? ` on ${list(f[4], x => DOW[x])}` : '';
+  return (t + d + w + m).replace(/^./, c => c.toUpperCase());
+}
+UI.calc({
+  fields: [{ k: 'e', l: 'Cron expression (minute hour day month weekday)', t: 'text', v: '*/15 9-17 * * 1-5' }, { k: 'p', l: 'Presets', t: 'sel', o: [['', '—'], ['* * * * *', 'Every minute'], ['*/5 * * * *', 'Every 5 minutes'], ['0 * * * *', 'Every hour'], ['0 9 * * *', 'Every day at 09:00'], ['0 9 * * 1-5', 'Weekdays at 09:00'], ['0 0 * * 0', 'Every Sunday at midnight'], ['0 0 1 * *', 'First day of every month'], ['30 2 * * 6', 'Saturdays at 02:30']] }],
+  save: false,
+  extra: '',
+  run(v) {
+    let e = (v.p || v.e).trim(); e = ALIAS[e] || e; const raw = e.split(/\s+/);
+    if (raw.length != 5) return { note: 'A cron expression needs 5 fields: minute hour day-of-month month day-of-week.' };
+    let f; try { f = [field(raw[0], 0, 59), field(raw[1], 0, 23), field(raw[2], 1, 31), field(raw[3], 1, 12, MON), field(raw[4], 0, 7, DOW)] } catch (er) { return { note: '<span style="color:var(--o)">' + UI.esc(er.message) + '</span>' } }
+    const runs = []; const d = new Date(); d.setSeconds(0, 0); d.setMinutes(d.getMinutes() + 1);
+    const domAny = raw[2] == '*', dowAny = raw[4] == '*';
+    for (let i = 0; i < 600000 && runs.length < 8; i++) { const ok = f[0].has(d.getMinutes()) && f[1].has(d.getHours()) && f[3].has(d.getMonth() + 1) && (domAny && dowAny ? true : domAny ? f[4].has(d.getDay()) : dowAny ? f[2].has(d.getDate()) : f[2].has(d.getDate()) || f[4].has(d.getDay())); if (ok) runs.push(new Date(d)); d.setMinutes(d.getMinutes() + 1) }
+    return { stats: [['Schedule', desc(f, raw), 1]], rows: runs.map((r, i) => ['Run ' + (i + 1), r.toLocaleString(UI.lang == 'tr' ? 'tr-TR' : undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })]), note: 'Times are shown in your local time zone.' };
+  }
+});
+})();
+</script>
+</body>
+</html>

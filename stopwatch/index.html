@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Online Stopwatch · Argun Tools</title>
+<meta name="description" content="Free online stopwatch with lap times. Precise to the hundredth of a second. Press space to start and stop.">
+<meta property="og:title" content="Online Stopwatch · Argun Tools">
+<meta property="og:description" content="Free online stopwatch with lap times. Precise to the hundredth of a second. Press space to start and stop.">
+<meta property="og:url" content="https://tools.argun.dev/stopwatch/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="stopwatch">
+<main class="tool"><div class="app">
+<div class="panel" style="text-align:center;padding:clamp(24px,5vw,56px) 18px">
+  <div class="mono" id="disp" style="font-size:clamp(56px,13vw,140px);font-weight:600;letter-spacing:-.05em;font-variant-numeric:tabular-nums;line-height:1">00:00.00</div>
+  <div class="row" style="justify-content:center;margin-top:28px"><button class="btn pri" id="go" style="min-width:130px">Start</button><button class="btn" id="lap" disabled>Lap</button><button class="btn" id="rst">Reset</button></div>
+  <p class="note" style="margin-top:14px">Space = start / stop · L = lap · R = reset</p>
+</div>
+<div class="panel flush" id="lw" hidden style="margin-top:14px"><table id="laps" style="width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px"></table></div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $ } = UI;
+let start = 0, acc = 0, run = false, raf, laps = [];
+const fmt = ms => { const h = Math.floor(ms / 36e5), m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60, c = Math.floor(ms / 10) % 100, p = n => String(n).padStart(2, '0'); return (h ? h + ':' + p(m) : p(m)) + ':' + p(s) + '.' + p(c) };
+const now = () => acc + (run ? performance.now() - start : 0);
+function tick() { $('#disp').textContent = fmt(now()); raf = requestAnimationFrame(tick) }
+function toggle() { if (run) { acc = now(); run = false; cancelAnimationFrame(raf); $('#disp').textContent = fmt(acc); $('#go').textContent = 'Start' } else { start = performance.now(); run = true; tick(); $('#go').textContent = 'Stop' } $('#lap').disabled = !run }
+function lap() { if (!run) return; const t = now(), prev = laps.length ? laps[laps.length - 1] : 0; laps.push(t); draw(prev) }
+function draw() {
+  $('#lw').hidden = !laps.length;
+  const sp = laps.map((t, i) => t - (laps[i - 1] || 0)), mn = Math.min(...sp), mx = Math.max(...sp);
+  $('#laps').innerHTML = laps.map((t, i) => `<tr style="border-bottom:1px solid var(--line)"><td style="padding:11px 16px;color:var(--muted)">#${i + 1}</td><td style="padding:11px 16px;${laps.length > 2 && sp[i] == mn ? 'color:var(--g)' : laps.length > 2 && sp[i] == mx ? 'color:var(--o)' : ''}">${fmt(sp[i])}</td><td style="padding:11px 16px;text-align:right">${fmt(t)}</td></tr>`).reverse().join('');
+}
+function reset() { run = false; acc = 0; laps = []; cancelAnimationFrame(raf); $('#disp').textContent = fmt(0); $('#go').textContent = 'Start'; $('#lap').disabled = true; draw() }
+$('#go').onclick = toggle; $('#lap').onclick = lap; $('#rst').onclick = reset;
+addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code == 'Space') { e.preventDefault(); toggle() } else if (e.key == 'l') lap(); else if (e.key == 'r') reset() });
+})();
+</script>
+</body>
+</html>

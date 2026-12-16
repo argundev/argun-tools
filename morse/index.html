@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Morse Code Translator · Argun Tools</title>
+<meta name="description" content="Translate text to Morse code and Morse code back to text. Play it as sound or flash it with light.">
+<meta property="og:title" content="Morse Code Translator · Argun Tools">
+<meta property="og:description" content="Translate text to Morse code and Morse code back to text. Play it as sound or flash it with light.">
+<meta property="og:url" content="https://tools.argun.dev/morse/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="morse">
+<main class="tool"><div class="app">
+<div class="cols">
+  <div class="panel stack" style="gap:8px"><h3 style="margin:0">Text</h3><textarea class="in" id="t" style="min-height:220px;font-size:17px">SOS Argun Tools</textarea></div>
+  <div class="panel stack" style="gap:8px"><h3 style="margin:0">Morse</h3><textarea class="in mono" id="m" style="min-height:220px;font-size:17px;letter-spacing:.06em"></textarea></div>
+</div>
+<div class="panel row between" style="margin-top:14px"><div class="row"><button class="btn pri" id="play">▶ Play</button><button class="btn" id="stop">Stop</button><label class="f" style="width:170px"><span>Speed <b id="wv"></b></span><input type="range" id="wpm" min="5" max="35" value="18"></label></div><div class="row"><span id="lamp" style="width:36px;height:36px;border-radius:50%;background:var(--line);transition:background .05s"></span><button class="btn" id="cp">Copy Morse</button></div></div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy } = UI;
+const M = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..', 0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.', '.': '.-.-.-', ',': '--..--', '?': '..--..', '!': '-.-.--', '/': '-..-.', '(': '-.--.', ')': '-.--.-', '&': '.-...', ':': '---...', ';': '-.-.-.', '=': '-...-', '+': '.-.-.', '-': '-....-', '"': '.-..-.', '@': '.--.-.', 'Ç': '-.-..', 'Ğ': '--.-.', 'İ': '.-..-', 'Ö': '---.', 'Ş': '.--..', 'Ü': '..--' };
+const R = Object.fromEntries(Object.entries(M).map(([k, v]) => [v, k]));
+const enc = s => s.toLocaleUpperCase('tr').split(/\s+/).filter(Boolean).map(w => [...w].map(c => M[c] || M[c.normalize('NFD')[0]] || '').filter(Boolean).join(' ')).join(' / ');
+const dec = s => s.trim().split(/\s*\/\s*|\s{3,}/).map(w => w.split(/\s+/).map(c => R[c] || '').join('')).join(' ');
+$('#t').oninput = () => $('#m').value = enc($('#t').value);
+$('#m').oninput = () => $('#t').value = dec($('#m').value.replace(/[·•]/g, '.').replace(/[—–_]/g, '-'));
+$('#t').oninput();
+let ac, timers = [];
+$('#wpm').oninput = () => $('#wv').textContent = $('#wpm').value + ' wpm'; $('#wpm').oninput();
+$('#stop').onclick = () => { timers.forEach(clearTimeout); timers = []; if (ac) { ac.close(); ac = null } $('#lamp').style.background = 'var(--line)' };
+$('#play').onclick = () => {
+  $('#stop').onclick(); ac = new AudioContext(); const u = 1.2 / +$('#wpm').value; let t = ac.currentTime + .1, ms = 100;
+  const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 650; g.gain.value = 0; o.connect(g); g.connect(ac.destination); o.start();
+  for (const ch of $('#m').value) {
+    if (ch == '.' || ch == '-') { const d = (ch == '.' ? 1 : 3) * u; g.gain.setValueAtTime(.4, t); g.gain.setValueAtTime(0, t + d); const on = ms, off = ms + d * 1000; timers.push(setTimeout(() => $('#lamp').style.background = 'var(--accent)', on), setTimeout(() => $('#lamp').style.background = 'var(--line)', off)); t += d + u; ms += (d + u) * 1000 }
+    else if (ch == ' ') { t += 2 * u; ms += 2 * u * 1000 } else if (ch == '/') { t += 2 * u; ms += 2 * u * 1000 }
+  }
+};
+$('#cp').onclick = () => copy($('#m').value);
+})();
+</script>
+</body>
+</html>

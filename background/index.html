@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Background Remover · Argun Tools</title>
+<meta name="description" content="Remove the background from photos of people, products and pets for free. AI runs on your device — your image is never uploaded.">
+<meta property="og:title" content="Background Remover · Argun Tools">
+<meta property="og:description" content="Remove the background from photos of people, products and pets for free. AI runs on your device — your image is never uploaded.">
+<meta property="og:url" content="https://tools.argun.dev/background/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="background">
+<main class="tool"><div class="app">
+<div id="drop"></div>
+<div id="work" hidden>
+  <div class="cols side">
+    <div class="view" id="view" style="touch-action:none;user-select:none">
+      <div id="stage" style="position:relative;display:grid;max-width:100%">
+        <canvas id="out" style="grid-area:1/1;max-height:70vh;width:auto;max-width:100%"></canvas>
+        <img id="orig" alt="" style="grid-area:1/1;max-height:70vh;width:100%;height:100%;object-fit:contain;clip-path:inset(0 50% 0 0)">
+        <div id="handle" style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.2);cursor:ew-resize"><span style="position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;color:#111;font-size:13px">⟷</span></div>
+      </div>
+      <div class="overlay" id="busy"><div class="spinner"></div><b id="msg" style="color:var(--fg)">Loading AI model…</b><div class="progress" style="width:200px"><i id="bar"></i></div><span class="small">First run downloads the model (~47 MB). After that it's cached.</span></div>
+    </div>
+    <div class="stack">
+      <div class="panel">
+        <h3>Background</h3>
+        <div class="row" id="bgs"></div>
+        <label class="f" style="margin-top:12px"><span>Custom colour</span><input class="in" type="color" id="custom" value="#3355ff"></label>
+        <label class="f" style="margin-top:12px"><span>Image size</span><select class="in" id="size"><option value="1">Original</option><option value="0">Crop to subject</option></select></label>
+      </div>
+      <div class="panel stack" style="gap:8px">
+        <button class="btn pri wide" id="dl" disabled>Download PNG</button>
+        <button class="btn wide" id="dlj" disabled>Download JPG</button>
+        <button class="btn wide" id="again">New image</button>
+      </div>
+      <p class="note">Drag the slider on the image to compare. The open-source ISNet model (Apache-2.0) is downloaded from this site and runs on your device — your photo is never uploaded.</p>
+    </div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, download, loadImage, toBlob, canvas, toast, base } = UI;
+let session, cut, img, name, bg = 'none', box;
+const MODEL = '../assets/models/isnet-general-use-w8.onnx', SIZE = 1024;
+const presets = ['none', '#ffffff', '#000000', '#f4f4f1', '#ffd5c2', '#cfe3ff', '#d8f5e6', 'blur'];
+$('#bgs').innerHTML = presets.map(p => `<button data-b="${p}" title="${p}" style="width:38px;height:38px;border-radius:12px;border:1px solid var(--line);${p == 'none' ? '' : p == 'blur' ? 'background:linear-gradient(135deg,#bbb,#666)' : 'background:' + p}" class="${p == 'none' ? 'checker' : ''}">${p == 'blur' ? '<span style="color:#fff;font-size:11px">blur</span>' : ''}</button>`).join('');
+const mark = () => $('#bgs').querySelectorAll('button').forEach(b => b.style.outline = b.dataset.b == bg ? '2px solid var(--fg)' : '');
+$('#bgs').onclick = e => { const b = e.target.closest('button'); if (b) { bg = b.dataset.b; mark(); compose() } };
+$('#custom').oninput = () => { bg = $('#custom').value; mark(); compose() };
+$('#size').onchange = compose;
+mark();
+
+UI.drop($('#drop'), { accept: 'image/*', title: 'Drop a photo', hint: 'JPG, PNG or WebP · or paste with ⌘V', camera: true, onFiles: run });
+$('#again').onclick = () => { $('#work').hidden = true; $('#drop').hidden = false };
+
+async function run([f]) {
+  name = base(f.name);
+  $('#drop').hidden = true; $('#work').hidden = false; $('#busy').hidden = false; $('#dl').disabled = $('#dlj').disabled = true;
+  try {
+    img = await loadImage(f);
+    $('#orig').src = img.src; $('#orig').style.opacity = .35;
+    const o = $('#out'); o.width = img.naturalWidth; o.height = img.naturalHeight; o.getContext('2d').drawImage(img, 0, 0);
+    $('#msg').textContent = UI.t('Loading AI model…'); $('#bar').style.width = '5%';
+    await getSession();
+    $('#msg').textContent = UI.t('Removing background…'); $('#bar').style.width = '100%';
+    await new Promise(r => setTimeout(r, 30));
+    cut = await removeBackground(img);
+    box = bounds(cut);
+    $('#orig').style.opacity = 1;
+    compose(); $('#busy').hidden = true; $('#dl').disabled = $('#dlj').disabled = false;
+  } catch (e) {
+    console.error(e); $('#busy').hidden = true; toast('Something went wrong — try another image or browser');
+  }
+}
+// ---------- on-device segmentation: ISNet (Apache-2.0) on onnxruntime-web (MIT) ----------
+async function modelBytes() {
+  let cache = null; try { cache = await caches.open('argun-models-v1') } catch (e) {}
+  const hit = cache && await cache.match(MODEL);
+  if (hit) return new Uint8Array(await hit.arrayBuffer());
+  $('#msg').textContent = UI.t('Downloading model…');
+  const res = await fetch(MODEL); if (!res.ok) throw new Error('model ' + res.status);
+  const total = +res.headers.get('content-length') || 46734856, rd = res.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $('#bar').style.width = Math.min(98, got / total * 100) + '%'; $('#msg').textContent = UI.t('Downloading model…') + ' ' + Math.round(got / total * 100) + '%' }
+  const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length }
+  if (cache) try { await cache.put(MODEL, new Response(buf, { headers: { 'content-type': 'application/octet-stream' } })) } catch (e) {}
+  return buf;
+}
+async function getSession() {
+  if (session) return session;
+  await UI.vendor('ort/ort.wasm.min.js');
+  const ortBase = new URL('../assets/vendor/ort/', location.href).href;
+  ort.env.wasm.wasmPaths = { mjs: ortBase + 'ort-wasm-simd-threaded.mjs?v=1.20.1', wasm: ortBase + 'ort-wasm-simd-threaded.wasm?v=1.20.1' };
+  ort.env.wasm.numThreads = 1; // single-threaded: works everywhere, no cross-origin isolation needed
+  const bytes = await modelBytes();
+  $('#msg').textContent = UI.t('Loading AI model…');
+  session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+  return session;
+}
+async function removeBackground(im) {
+  const W = im.naturalWidth, H = im.naturalHeight;
+  // 0) pad the photo with its own border colour: the model separates close-ups far better when it sees some surroundings
+  const sm = canvas(64, 64), sx = sm.getContext('2d', { willReadFrequently: true }); sx.drawImage(im, 0, 0, 64, 64);
+  const sd = sx.getImageData(0, 0, 64, 64).data, ch = [[], [], []];
+  for (let i = 0; i < 64; i++) for (const [px_, py_] of [[i, 0], [i, 63], [0, i], [63, i]]) for (let k = 0; k < 3; k++) ch[k].push(sd[(py_ * 64 + px_) * 4 + k]);
+  const med = ch.map(a => a.sort((p, q) => p - q)[a.length >> 1]);
+  const P = Math.round(Math.max(W, H) * .22), Wp = W + 2 * P, Hp = H + 2 * P;
+  // 1) model input: 1024×1024 RGB, scaled to 0–1, mean-subtracted (same as rembg's ISNet pipeline)
+  const c = canvas(SIZE, SIZE), x = c.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = `rgb(${med.join(',')})`; x.fillRect(0, 0, SIZE, SIZE);
+  x.imageSmoothingQuality = 'high'; x.drawImage(im, P / Wp * SIZE, P / Hp * SIZE, W / Wp * SIZE, H / Hp * SIZE);
+  const px = x.getImageData(0, 0, SIZE, SIZE).data, N = SIZE * SIZE, inp = new Float32Array(3 * N), mean = [.485, .456, .406];
+  let mx = 1; for (let i = 0; i < N; i++) mx = Math.max(mx, px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+  for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) inp[k * N + i] = px[i * 4 + k] / mx - mean[k];
+  const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', inp, [1, 3, SIZE, SIZE]) });
+  const pred = out[session.outputNames[0]].data;
+  let lo = Infinity, hi = -Infinity; for (let i = 0; i < N; i++) { const v = pred[i]; if (v < lo) lo = v; if (v > hi) hi = v }
+  // 2) mask → alpha, resized to the photo with smooth interpolation
+  const mc = canvas(SIZE, SIZE), mxc = mc.getContext('2d'), md = mxc.createImageData(SIZE, SIZE);
+  for (let i = 0; i < N; i++) { let a = (pred[i] - lo) / (hi - lo || 1); a = a < .02 ? 0 : a > .98 ? 1 : a; md.data[i * 4 + 3] = a * 255 }
+  mxc.putImageData(md, 0, 0);
+  const am = canvas(W, H), ax = am.getContext('2d', { willReadFrequently: true }); ax.imageSmoothingQuality = 'high'; ax.drawImage(mc, -P, -P, Wp, Hp);
+  const alpha = ax.getImageData(0, 0, W, H).data;
+  const r = canvas(W, H), rx = r.getContext('2d', { willReadFrequently: true }); rx.drawImage(im, 0, 0);
+  const id = rx.getImageData(0, 0, W, H); for (let i = 3; i < id.data.length; i += 4) id.data[i] = alpha[i];
+  rx.putImageData(id, 0, 0);
+  return r;
+}
+function bounds(im) {
+  const c = canvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, im.width, im.height).data; let x0 = im.width, y0 = im.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < im.height; y++) for (let i = 0; i < im.width; i++) if (d[(y * im.width + i) * 4 + 3] > 12) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  return x1 < x0 ? [0, 0, im.width, im.height] : [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
+}
+function render(fill) {
+  const full = $('#size').value == '1', [bx, by, bw, bh] = full ? [0, 0, cut.width, cut.height] : box;
+  const pad = full ? 0 : Math.round(Math.max(bw, bh) * .04);
+  const c = canvas(bw + pad * 2, bh + pad * 2), x = c.getContext('2d');
+  const b = fill && bg == 'none' ? '#ffffff' : bg;
+  if (b == 'blur') { x.filter = `blur(${Math.max(c.width, c.height) / 60}px)`; x.drawImage(img, bx - pad, by - pad, c.width, c.height, 0, 0, c.width, c.height); x.filter = 'none' }
+  else if (b != 'none') { x.fillStyle = b; x.fillRect(0, 0, c.width, c.height) }
+  x.drawImage(cut, bx, by, bw, bh, pad, pad, bw, bh);
+  return c;
+}
+function compose() {
+  if (!cut) return;
+  const c = render(), o = $('#out');
+  o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0);
+  const full = $('#size').value == '1';
+  $('#orig').hidden = $('#handle').hidden = !full;
+  $('#view').classList.toggle('checker', true);
+}
+$('#dl').onclick = async () => download(await toBlob(render()), name + '-no-bg.png');
+$('#dlj').onclick = async () => download(await toBlob(render(true), 'image/jpeg', .92), name + '-no-bg.jpg');
+
+// compare slider
+const st = $('#stage');
+const slide = e => { const r = st.getBoundingClientRect(), p = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); $('#orig').style.clipPath = `inset(0 ${100 - p * 100}% 0 0)`; $('#handle').style.left = p * 100 + '%' };
+st.addEventListener('pointerdown', e => { if ($('#handle').hidden) return; st.setPointerCapture(e.pointerId); slide(e); st.onpointermove = slide });
+st.addEventListener('pointerup', () => st.onpointermove = null);
+})();
+</script>
+</body>
+</html>

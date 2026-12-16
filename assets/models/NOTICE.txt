@@ -1,0 +1,10 @@
+isnet-general-use-w8.onnx
+
+Model: IS-Net / DIS "isnet-general-use" (Highly Accurate Dichotomous Image Segmentation)
+Authors: Xuebin Qin et al. — https://github.com/xuebinqin/DIS — Apache License 2.0 (see ISNET-LICENSE.txt)
+ONNX export: rembg by Daniel Gatis — https://github.com/danielgatis/rembg — MIT License (see REMBG-LICENSE.txt)
+Source file: https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx
+
+Modifications by Argun (2026-12-13): convolution weights are stored as per-channel int8
+values with DequantizeLinear nodes (weight-only quantisation) to reduce the file from
+178 MB to 47 MB. Network architecture and computation are otherwise unchanged.

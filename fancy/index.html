@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fancy Text Generator · Argun Tools</title>
+<meta name="description" content="Turn plain text into 𝐛𝐨𝐥𝐝, 𝘪𝘵𝘢𝘭𝘪𝘤, 𝓈𝒸𝓇𝒾𝓅𝓉, 𝚖𝚘𝚗𝚘, Ⓑⓤⓑⓑⓛⓔ and more Unicode styles for Instagram, X and TikTok bios.">
+<meta property="og:title" content="Fancy Text Generator · Argun Tools">
+<meta property="og:description" content="Turn plain text into 𝐛𝐨𝐥𝐝, 𝘪𝘵𝘢𝘭𝘪𝘤, 𝓈𝒸𝓇𝒾𝓅𝓉, 𝚖𝚘𝚗𝚘, Ⓑⓤⓑⓑⓛⓔ and more Unicode styles for Instagram, X and TikTok bios.">
+<meta property="og:url" content="https://tools.argun.dev/fancy/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="fancy">
+<main class="tool"><div class="app">
+<div class="panel"><input class="in" id="t" value="Argun Tools" style="font-size:20px;height:56px" placeholder="Type something…"></div>
+<div class="panel flush" style="margin-top:14px"><div id="out"></div></div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, esc, store } = UI;
+const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', a = 'abcdefghijklmnopqrstuvwxyz', D = '0123456789';
+const map = (U, L, N) => s => [...s].map(c => { let i = A.indexOf(c); if (i > -1 && U) return [...U][i] || c; i = a.indexOf(c); if (i > -1 && L) return [...L][i] || c; i = D.indexOf(c); if (i > -1 && N) return [...N][i] || c; return c }).join('');
+const rng = (s, n = 26) => Array.from({ length: n }, (_, i) => String.fromCodePoint(s + i)).join('');
+const tr = s => s.replace(/[ğüşıöçĞÜŞİÖÇ]/g, c => ({ ğ: 'g', ü: 'u', ş: 's', ı: 'i', ö: 'o', ç: 'c', Ğ: 'G', Ü: 'U', Ş: 'S', İ: 'I', Ö: 'O', Ç: 'C' }[c]));
+const S = [
+  ['Bold', map(rng(0x1D400), rng(0x1D41A), rng(0x1D7CE, 10))], ['Italic', map(rng(0x1D434), rng(0x1D44E).replace('\u{1D455}', 'ℎ'))], ['Bold italic', map(rng(0x1D468), rng(0x1D482))],
+  ['Sans bold', map(rng(0x1D5D4), rng(0x1D5EE), rng(0x1D7EC, 10))], ['Sans italic', map(rng(0x1D608), rng(0x1D622))],
+  ['Script', map('𝒜ℬ𝒞𝒟ℰℱ𝒢ℋℐ𝒥𝒦ℒℳ𝒩𝒪𝒫𝒬ℛ𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵', '𝒶𝒷𝒸𝒹ℯ𝒻ℊ𝒽𝒾𝒿𝓀𝓁𝓂𝓃ℴ𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏')], ['Bold script', map(rng(0x1D4D0), rng(0x1D4EA))],
+  ['Fraktur', map('𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔ℜ𝔖𝔗𝔘𝔙𝔚𝔛𝔜ℨ', rng(0x1D51E))], ['Double-struck', map('𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ', rng(0x1D552), rng(0x1D7D8, 10))],
+  ['Monospace', map(rng(0x1D670), rng(0x1D68A), rng(0x1D7F6, 10))], ['Bubble', map(rng(0x24B6), rng(0x24D0), '⓪①②③④⑤⑥⑦⑧⑨')], ['Squares', map(rng(0x1F130), rng(0x1F130), null)],
+  ['Small caps', map(null, 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ')], ['Wide', s => [...s].map(c => { const n = c.codePointAt(0); return n > 32 && n < 127 ? String.fromCodePoint(n + 0xFEE0) : c == ' ' ? '　' : c }).join('')],
+  ['Upside down', s => [...s].reverse().map(c => ({ a: 'ɐ', b: 'q', c: 'ɔ', d: 'p', e: 'ǝ', f: 'ɟ', g: 'ƃ', h: 'ɥ', i: 'ᴉ', j: 'ɾ', k: 'ʞ', l: 'l', m: 'ɯ', n: 'u', o: 'o', p: 'd', q: 'b', r: 'ɹ', s: 's', t: 'ʇ', u: 'n', v: 'ʌ', w: 'ʍ', x: 'x', y: 'ʎ', z: 'z', '.': '˙', ',': "'", '?': '¿', '!': '¡' }[c.toLowerCase()] || c)).join('')],
+  ['Strikethrough', s => [...s].map(c => c + '̶').join('')], ['Underline', s => [...s].map(c => c + '̲').join('')],
+];
+$('#t').value = store.get('fancy', $('#t').value);
+function run() { const v = $('#t').value; store.set('fancy', v); $('#out').innerHTML = S.map(([n, f], i) => `<button data-i="${i}" style="display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:14px 18px;border-bottom:1px solid var(--line)"><span class="small muted" style="width:110px;flex:none">${n}</span><span class="grow" style="font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f(tr(v)))}</span><span class="small muted">Copy</span></button>`).join('') }
+$('#out').onclick = e => { const b = e.target.closest('[data-i]'); if (b) copy(S[+b.dataset.i][1](tr($('#t').value))) };
+$('#t').oninput = run; run();
+})();
+</script>
+</body>
+</html>

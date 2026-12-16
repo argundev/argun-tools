@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Unix Timestamp Converter · Argun Tools</title>
+<meta name="description" content="Convert Unix epoch timestamps (seconds or milliseconds) to human dates and back. See ISO 8601, UTC, local and relative time at a glance.">
+<meta property="og:title" content="Unix Timestamp Converter · Argun Tools">
+<meta property="og:description" content="Convert Unix epoch timestamps (seconds or milliseconds) to human dates and back. See ISO 8601, UTC, local and relative time at a glance.">
+<meta property="og:url" content="https://tools.argun.dev/time/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="time">
+<main class="tool"><div class="app">
+<div class="panel" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+  <div class="grow"><span class="small muted">Current Unix time</span><div class="mono" id="now" style="font-size:clamp(28px,5vw,44px);font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums">—</div></div>
+  <div class="row"><button class="btn" id="cps">Copy seconds</button><button class="btn" id="cpm">Copy ms</button></div>
+</div>
+<div class="cols" style="margin-top:14px">
+  <div class="panel stack">
+    <h3 style="margin:0">Timestamp → date</h3>
+    <input class="in mono" id="ts" placeholder="1763900000" style="font-size:17px;height:48px">
+    <p class="small muted" id="unit"></p>
+    <dl class="kv" id="kv1" style="grid-template-columns:auto 1fr auto"></dl>
+  </div>
+  <div class="panel stack">
+    <h3 style="margin:0">Date → timestamp</h3>
+    <div class="fields two">
+      <input class="in" type="datetime-local" id="dt" step="1">
+      <select class="in" id="tz"><option value="local">Local time</option><option value="utc">UTC</option></select>
+    </div>
+    <input class="in mono" id="iso" placeholder="or paste any date: 2026-11-23T10:00:00Z">
+    <dl class="kv" id="kv2" style="grid-template-columns:auto 1fr auto"></dl>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, esc, icon } = UI;
+const ci = icon('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>');
+const tick = () => $('#now').textContent = Math.floor(Date.now() / 1000); tick(); setInterval(tick, 1000);
+$('#cps').onclick = () => copy(String(Math.floor(Date.now() / 1000)));
+$('#cpm').onclick = () => copy(String(Date.now()));
+const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+function rel(ms) { const d = (ms - Date.now()) / 1000, a = Math.abs(d); const [v, u] = a < 60 ? [d, 'second'] : a < 3600 ? [d / 60, 'minute'] : a < 86400 ? [d / 3600, 'hour'] : a < 2592000 ? [d / 86400, 'day'] : a < 31536000 ? [d / 2592000, 'month'] : [d / 31536000, 'year']; return rtf.format(Math.round(v), u) }
+const rows = list => list.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd><button data-v="${esc(v)}" title="Copy">${ci}</button>`).join('');
+function show(ms, el) {
+  const d = new Date(ms); if (isNaN(d)) return el.innerHTML = '<dt></dt><dd style="font-family:var(--sans);color:var(--o)">Invalid date</dd><span></span>';
+  const tzn = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  el.innerHTML = rows([['Seconds', String(Math.floor(ms / 1000))], ['Milliseconds', String(ms)], ['ISO 8601', d.toISOString()], ['UTC', d.toUTCString()], ['Local', d.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'long' })], ['Time zone', tzn], ['Relative', rel(ms)], ['Day of year', String(Math.ceil((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1)], ['ISO week', String(week(d))]]);
+}
+function week(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); return Math.ceil(((t - new Date(Date.UTC(t.getUTCFullYear(), 0, 1))) / 864e5 + 1) / 7) }
+document.querySelector('.app').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) copy(b.dataset.v) });
+function fromTs() {
+  const s = $('#ts').value.trim(); if (!s) return $('#kv1').innerHTML = '';
+  const n = Number(s); if (!isFinite(n)) return show(NaN, $('#kv1'));
+  const digits = String(Math.abs(Math.trunc(n))).length, ms = digits > 14 ? n / 1000 : digits > 11 ? n : n * 1000;
+  $('#unit').textContent = digits > 14 ? 'Detected microseconds' : digits > 11 ? 'Detected milliseconds' : 'Detected seconds';
+  show(Math.round(ms), $('#kv1'));
+}
+const pad = n => String(n).padStart(2, '0');
+function fromDate() {
+  const v = $('#dt').value; if (!v) return;
+  const [d, t = '00:00:00'] = v.split('T'), [Y, M, D] = d.split('-').map(Number), [h, m, s = 0] = t.split(':').map(Number);
+  show($('#tz').value == 'utc' ? Date.UTC(Y, M - 1, D, h, m, s) : new Date(Y, M - 1, D, h, m, s).getTime(), $('#kv2'));
+}
+$('#ts').oninput = fromTs; $('#dt').oninput = fromDate; $('#tz').onchange = fromDate;
+$('#iso').oninput = () => { const s = $('#iso').value.trim(); if (s) show(Date.parse(s), $('#kv2')) };
+const n = new Date(); $('#ts').value = Math.floor(n / 1000); $('#dt').value = `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}T${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+fromTs(); fromDate();
+})();
+</script>
+</body>
+</html>

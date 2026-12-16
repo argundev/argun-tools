@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Readability Score Checker · Argun Tools</title>
+<meta name="description" content="Check how easy your writing is to read with Flesch Reading Ease (English) and Ateşman (Turkish) scores, plus long-sentence warnings.">
+<meta property="og:title" content="Readability Score Checker · Argun Tools">
+<meta property="og:description" content="Check how easy your writing is to read with Flesch Reading Ease (English) and Ateşman (Turkish) scores, plus long-sentence warnings.">
+<meta property="og:url" content="https://tools.argun.dev/readability/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="readability">
+<main class="tool"><div class="app">
+
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const syl = (w, tr) => { w = w.toLowerCase(); if (tr) return (w.match(/[aeıioöuü]/g) || []).length || 1; w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, ''); return Math.max(1, (w.match(/[aeiouy]{1,2}/g) || []).length) };
+UI.calc({
+  fields: [{ k: 'l', l: 'Language', t: 'seg', o: [['en', 'English'], ['tr', 'Türkçe']] }, { k: 't', l: 'Your text', t: 'area', rows: 300, v: 'Readable writing uses short sentences and familiar words. It respects the reader’s time. Long, winding sentences that stack clause upon clause and qualification upon qualification make readers work harder than they should, and they often stop reading before reaching the point you wanted to make.' }],
+  takeText: 't', wide: false,
+  run(v, { nf }) {
+    const tr = v.l == 'tr', s = v.t.trim(); if (!s) return {};
+    const sents = s.split(/(?<=[.!?…])\s+/).filter(x => x.trim()), words = s.match(/[\p{L}\p{N}'’-]+/gu) || [], sy = words.reduce((a, w) => a + syl(w, tr), 0);
+    const asl = words.length / sents.length, asw = sy / words.length;
+    const score = tr ? 198.825 - 40.175 * asw - 2.610 * asl : 206.835 - 1.015 * asl - 84.6 * asw;
+    const lvl = score >= 80 ? 'Very easy' : score >= 60 ? 'Easy' : score >= 50 ? 'Fairly difficult' : score >= 30 ? 'Difficult' : 'Very difficult';
+    const grade = tr ? null : .39 * asl + 11.8 * asw - 15.59;
+    const long = sents.filter(x => (x.match(/\S+/g) || []).length > 25);
+    return { stats: [[tr ? 'Ateşman score' : 'Flesch score', nf(score, 0), 1], ['Level', lvl], ['Avg. sentence', nf(asl, 1) + ' words']], rows: [['Sentences', sents.length], ['Words', words.length], ['Syllables / word', nf(asw, 2)], ...(grade != null ? [['US grade level', nf(grade, 1)]] : [])],
+      html: long.length ? `<div class="panel"><h3>Long sentences (25+ words)</h3>${long.slice(0, 6).map(x => `<p class="small" style="padding:8px 10px;border-left:3px solid var(--o);margin-top:6px;background:var(--soft);border-radius:0 8px 8px 0">${UI.esc(x)}</p>`).join('')}</div>` : '', note: 'Higher scores are easier to read. 60–70 suits most web content.' };
+  }
+});
+})();
+</script>
+</body>
+</html>

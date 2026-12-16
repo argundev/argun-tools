@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Barcode Generator · Argun Tools</title>
+<meta name="description" content="Create EAN-13, EAN-8, UPC, Code 128, Code 39 and ITF-14 barcodes. Download as SVG or PNG for labels and products.">
+<meta property="og:title" content="Barcode Generator · Argun Tools">
+<meta property="og:description" content="Create EAN-13, EAN-8, UPC, Code 128, Code 39 and ITF-14 barcodes. Download as SVG or PNG for labels and products.">
+<meta property="og:url" content="https://tools.argun.dev/barcode/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="barcode">
+<main class="tool"><div class="app">
+<div class="cols side-l">
+  <div class="panel stack">
+    <label class="f"><span>Value</span><input class="in mono" id="val" value="8690000000001"></label>
+    <label class="f"><span>Format</span><select class="in" id="fmt"><option value="EAN13">EAN-13 (retail)</option><option value="EAN8">EAN-8</option><option value="UPC">UPC-A</option><option value="CODE128" selected>Code 128 (any text)</option><option value="CODE39">Code 39</option><option value="ITF14">ITF-14 (cartons)</option><option value="codabar">Codabar</option></select></label>
+    <label class="f"><span>Bar width <b id="wv"></b></span><input type="range" id="w" min="1" max="5" value="2"></label>
+    <label class="f"><span>Height <b id="hv"></b></span><input type="range" id="h" min="30" max="200" value="90"></label>
+    <div class="fields two"><label class="f"><span>Bars</span><input class="in" type="color" id="fg" value="#000000"></label><label class="f"><span>Background</span><input class="in" type="color" id="bg" value="#ffffff"></label></div>
+    <label class="check"><input type="checkbox" id="txt" checked>Show text under the bars</label>
+  </div>
+  <div class="stack">
+    <div class="view" style="min-height:300px;background:#fff;padding:24px"><svg id="bc"></svg></div>
+    <p class="small" id="err" style="color:var(--o);min-height:18px"></p>
+    <div class="row"><button class="btn pri" id="svg">Download SVG</button><button class="btn" id="png">Download PNG</button></div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script><script src="../assets/vendor/jsbarcode.min.js"></script>
+<script>
+(() => {
+const { $, download, toBlob } = UI;
+const opt = () => ({ format: $('#fmt').value, width: +$('#w').value, height: +$('#h').value, displayValue: $('#txt').checked, lineColor: $('#fg').value, background: $('#bg').value, margin: 14, font: 'monospace', fontSize: 18 });
+function draw() { $('#wv').textContent = $('#w').value; $('#hv').textContent = $('#h').value; $('#err').textContent = ''; try { JsBarcode('#bc', $('#val').value, { ...opt(), valid: v => { if (!v) $('#err').textContent = UI.t('This value is not valid for the chosen format.') } }) } catch (e) { $('#err').textContent = UI.t('This value is not valid for the chosen format.') } }
+document.querySelector('.app').addEventListener('input', draw);
+$('#svg').onclick = () => download(new Blob([new XMLSerializer().serializeToString($('#bc'))], { type: 'image/svg+xml' }), 'barcode.svg');
+$('#png').onclick = async () => { const c = document.createElement('canvas'); JsBarcode(c, $('#val').value, { ...opt(), width: +$('#w').value * 2, height: +$('#h').value * 2, fontSize: 36, margin: 28 }); download(await toBlob(c), 'barcode.png') };
+draw();
+})();
+</script>
+</body>
+</html>

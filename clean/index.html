@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Text Cleaner · Argun Tools</title>
+<meta name="description" content="Clean up messy text: trim spaces, remove empty and duplicate lines, sort lines, strip HTML, fix quotes, add line numbers and more.">
+<meta property="og:title" content="Text Cleaner · Argun Tools">
+<meta property="og:description" content="Clean up messy text: trim spaces, remove empty and duplicate lines, sort lines, strip HTML, fix quotes, add line numbers and more.">
+<meta property="og:url" content="https://tools.argun.dev/clean/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="clean">
+<main class="tool"><div class="app">
+<div class="panel" style="padding:12px 14px">
+  <div class="row" id="ops" style="gap:6px 14px"></div>
+  <div class="row" style="margin-top:10px;gap:8px">
+    <span class="small muted">Sort</span>
+    <div class="seg" id="sort" data-v="none"><button data-v="none">None</button><button data-v="az">A → Z</button><button data-v="za">Z → A</button><button data-v="len">Length</button><button data-v="num">Number</button><button data-v="rev">Reverse</button><button data-v="shuf">Shuffle</button></div>
+  </div>
+  <div class="row" style="margin-top:10px;gap:8px">
+    <span class="small muted">Find</span><input class="in" id="find" style="width:160px;height:34px" placeholder="text">
+    <span class="small muted">Replace</span><input class="in" id="rep" style="width:160px;height:34px" placeholder="with">
+    <label class="check small"><input type="checkbox" id="rx">Regex</label>
+  </div>
+</div>
+<div class="cols" style="margin-top:14px">
+  <div class="panel stack" style="gap:8px"><h3 style="margin:0">Input <span class="mono" id="ic"></span></h3><textarea class="in mono" id="in" style="min-height:380px" placeholder="Paste text here…"></textarea></div>
+  <div class="panel stack" style="gap:8px"><h3 style="margin:0">Result <span class="mono" id="oc"></span></h3><textarea class="in mono" id="out" style="min-height:380px" readonly></textarea><div class="row end"><button class="btn sm" id="use">Use as input</button><button class="btn sm pri" id="cp">Copy</button></div></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, seg, store } = UI;
+const OPS = [['trim', 'Trim lines', 1], ['spaces', 'Collapse spaces', 1], ['empty', 'Remove empty lines', 0], ['dupe', 'Remove duplicates', 0], ['join', 'Join into one line', 0], ['html', 'Strip HTML', 0], ['quotes', 'Straight quotes', 0], ['emoji', 'Remove emoji', 0], ['punct', 'Remove punctuation', 0], ['num', 'Number lines', 0], ['wrap', 'Wrap in quotes', 0], ['comma', 'Lines → comma list', 0]];
+const st = store.get('clean', {});
+$('#ops').innerHTML = OPS.map(([k, n, d]) => `<label class="check small"><input type="checkbox" data-k="${k}" ${(st[k] ?? d) ? 'checked' : ''}>${n}</label>`).join('');
+const sort = seg($('#sort'), run);
+UI.takeText(s => { $('#in').value = s; run() });
+const on = k => $(`[data-k=${k}]`).checked;
+function run() {
+  const s = {}; OPS.forEach(([k]) => s[k] = on(k)); store.set('clean', s);
+  let t = $('#in').value;
+  if (on('html')) { const d = new DOMParser().parseFromString(t, 'text/html'); t = d.body.textContent || '' }
+  if (on('quotes')) t = t.replace(/[‘’‚‛]/g, "'").replace(/[“”„‟]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...');
+  if (on('emoji')) t = t.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '');
+  if (on('punct')) t = t.replace(/[\p{P}]/gu, '');
+  const f = $('#find').value;
+  if (f) { try { t = t.replace($('#rx').checked ? new RegExp(f, 'g') : new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), $('#rep').value.replace(/\\n/g, '\n')) } catch (e) {} }
+  let L = t.split(/\r?\n/);
+  if (on('spaces')) L = L.map(l => l.replace(/[ \t ]+/g, ' '));
+  if (on('trim')) L = L.map(l => l.trim());
+  if (on('empty')) L = L.filter(l => l.trim());
+  if (on('dupe')) { const seen = new Set(); L = L.filter(l => seen.has(l) ? false : seen.add(l)) }
+  const sv = sort.get(), coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  if (sv == 'az') L.sort(coll.compare); else if (sv == 'za') L.sort((a, b) => coll.compare(b, a)); else if (sv == 'len') L.sort((a, b) => a.length - b.length);
+  else if (sv == 'num') L.sort((a, b) => (parseFloat(a.replace(/[^\d.-]/g, '')) || 0) - (parseFloat(b.replace(/[^\d.-]/g, '')) || 0)); else if (sv == 'rev') L.reverse();
+  else if (sv == 'shuf') for (let i = L.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]] }
+  if (on('wrap')) L = L.map(l => `"${l.replace(/"/g, '\\"')}"`);
+  if (on('num')) { const w = String(L.length).length; L = L.map((l, i) => String(i + 1).padStart(w, ' ') + '. ' + l) }
+  t = on('comma') ? L.join(', ') : on('join') ? L.join(' ').replace(/ {2,}/g, ' ') : L.join('\n');
+  $('#out').value = t;
+  const cnt = s => `${s.split('\n').length} lines · ${s.length} chars`;
+  $('#ic').textContent = cnt($('#in').value); $('#oc').textContent = cnt(t);
+}
+$('#ops').onchange = run; ['in', 'find', 'rep'].forEach(id => $('#' + id).oninput = run); $('#rx').onchange = run;
+$('#cp').onclick = () => copy($('#out').value);
+$('#use').onclick = () => { $('#in').value = $('#out').value; run() };
+run();
+})();
+</script>
+</body>
+</html>

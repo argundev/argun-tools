@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Regex Tester · Argun Tools</title>
+<meta name="description" content="Test JavaScript regular expressions live. Highlight matches, inspect capture groups and preview replacements, with a quick pattern library.">
+<meta property="og:title" content="Regex Tester · Argun Tools">
+<meta property="og:description" content="Test JavaScript regular expressions live. Highlight matches, inspect capture groups and preview replacements, with a quick pattern library.">
+<meta property="og:url" content="https://tools.argun.dev/regex/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="regex">
+<main class="tool"><div class="app">
+<div class="panel stack" style="gap:10px">
+  <div class="row" style="gap:8px;flex-wrap:nowrap">
+    <div class="in mono" style="display:flex;align-items:center;gap:2px;padding:0 0 0 12px;height:46px;font-size:15px;flex:1;min-width:0"><span class="muted">/</span><input id="re" spellcheck="false" autocomplete="off" style="flex:1;min-width:0;outline:none;height:100%;font:inherit" value="\b(\w+)@(\w+)\.com\b"><span class="muted">/</span><input id="fl" spellcheck="false" style="width:56px;outline:none;height:100%;font:inherit;color:var(--accent)" value="gi"></div>
+  </div>
+  <div class="row" style="gap:6px" id="lib"></div>
+  <p class="small" id="err" style="color:var(--o);min-height:18px"></p>
+</div>
+<div class="cols" style="margin-top:14px">
+  <div class="stack">
+    <div class="panel stack" style="gap:8px">
+      <h3 style="margin:0">Test string <span id="cnt"></span></h3>
+      <div style="position:relative">
+        <div id="hl" aria-hidden="true" class="mono" style="position:absolute;inset:0;padding:12px 13px;white-space:pre-wrap;word-wrap:break-word;color:transparent;pointer-events:none;overflow:hidden;line-height:1.55;font-size:13px;border:1px solid transparent"></div>
+        <textarea class="in mono" id="txt" spellcheck="false" style="min-height:260px;position:relative;background:transparent">Contact anna@example.com or ben@argun.com for help.
+Support: hello@argun.com</textarea>
+      </div>
+    </div>
+    <div class="panel stack" style="gap:8px">
+      <h3 style="margin:0">Replace with</h3>
+      <input class="in mono" id="rep" value="$1 at $2" placeholder="$1, $2, $<name>, $&">
+      <pre class="out" id="rout"></pre>
+    </div>
+  </div>
+  <div class="panel"><h3>Matches</h3><div id="ms" class="stack" style="gap:8px;max-height:70vh;overflow:auto"></div></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, esc } = UI;
+const LIB = [['Email', '[\\w.+-]+@[\\w-]+\\.[\\w.]+', 'g'], ['URL', 'https?:\\/\\/[^\\s/$.?#].[^\\s]*', 'gi'], ['Phone', '\\+?\\d[\\d\\s().-]{7,}\\d', 'g'], ['Number', '-?\\d+(?:[.,]\\d+)?', 'g'], ['Date', '\\d{4}-\\d{2}-\\d{2}', 'g'], ['Hex colour', '#(?:[0-9a-f]{3}){1,2}\\b', 'gi'], ['IPv4', '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b', 'g'], ['Hashtag', '#[\\p{L}\\d_]+', 'gu'], ['Word', '\\b\\w+\\b', 'g']];
+$('#lib').innerHTML = LIB.map((l, i) => `<button class="btn sm" data-i="${i}">${l[0]}</button>`).join('');
+$('#lib').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { const l = LIB[+b.dataset.i]; $('#re').value = l[1]; $('#fl').value = l[2]; run() } };
+const COL = ['var(--b)', 'var(--g)', 'var(--o)', 'var(--v)', 'var(--p)', 'var(--y)'];
+function run() {
+  const src = $('#re').value, fl = $('#fl').value, txt = $('#txt').value;
+  $('#err').textContent = ''; let re;
+  try { re = new RegExp(src, fl.includes('g') ? fl : fl + 'g') } catch (e) { $('#err').textContent = e.message; $('#hl').innerHTML = ''; $('#ms').innerHTML = ''; $('#cnt').innerHTML = ''; $('#rout').textContent = ''; return }
+  const ms = src ? [...txt.matchAll(re)].slice(0, 1000) : [];
+  let html = '', last = 0;
+  ms.forEach((m, i) => { if (!m[0].length) return; html += esc(txt.slice(last, m.index)) + `<mark style="background:color-mix(in srgb,${COL[i % 2]} 28%,transparent);border-radius:3px;color:transparent">${esc(m[0])}</mark>`; last = m.index + m[0].length });
+  $('#hl').innerHTML = html + esc(txt.slice(last)) + '\n';
+  $('#cnt').innerHTML = `<span class="badge ${ms.length ? 'g' : ''}">${ms.length} match${ms.length == 1 ? '' : 'es'}</span>`;
+  $('#ms').innerHTML = ms.length ? ms.slice(0, 200).map((m, i) => `<div class="out" style="min-height:0;padding:10px 12px"><div class="row between"><b style="color:var(--fg)">${esc(m[0]) || '<i class="muted">empty</i>'}</b><span class="muted small">#${i + 1} · index ${m.index}</span></div>${m.length > 1 ? `<div style="margin-top:6px;display:grid;gap:2px">${[...m].slice(1).map((g, j) => `<span class="small"><span style="color:${COL[(j + 2) % 6]}">$${j + 1}</span> ${g == null ? '<i class="muted">undefined</i>' : esc(g)}</span>`).join('')}${m.groups ? Object.entries(m.groups).map(([k, v]) => `<span class="small"><span style="color:var(--v)">&lt;${esc(k)}&gt;</span> ${esc(v ?? '')}</span>`).join('') : ''}</div>` : ''}</div>`).join('') : '<p class="note">No matches.</p>';
+  try { $('#rout').textContent = txt.replace(new RegExp(src, fl), $('#rep').value) } catch (e) {}
+}
+const sync = () => { $('#hl').scrollTop = $('#txt').scrollTop };
+['re', 'fl', 'txt', 'rep'].forEach(id => $('#' + id).addEventListener('input', run));
+$('#txt').addEventListener('scroll', sync);
+new ResizeObserver(() => { $('#hl').style.height = $('#txt').offsetHeight + 'px' }).observe($('#txt'));
+run();
+})();
+</script>
+</body>
+</html>

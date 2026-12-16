@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Unit Converter · Argun Tools</title>
+<meta name="description" content="Convert length, weight, temperature, area, volume, speed, data size, time, pressure and energy instantly — metric and imperial.">
+<meta property="og:title" content="Unit Converter · Argun Tools">
+<meta property="og:description" content="Convert length, weight, temperature, area, volume, speed, data size, time, pressure and energy instantly — metric and imperial.">
+<meta property="og:url" content="https://tools.argun.dev/units/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="units">
+<main class="tool"><div class="app">
+<div class="panel" style="padding:10px"><div class="seg full" id="cat" data-v="length" style="flex-wrap:wrap"></div></div>
+<div class="cols" style="margin-top:14px">
+  <div class="panel stack">
+    <div class="row" style="flex-wrap:nowrap;gap:8px">
+      <input class="in mono" id="v" value="1" inputmode="decimal" style="font-size:22px;height:56px;flex:1;min-width:0">
+      <select class="in" id="from" style="height:56px;width:46%"></select>
+    </div>
+    <button class="btn icon" id="swap" style="align-self:center" title="Swap">⇅</button>
+    <div class="row" style="flex-wrap:nowrap;gap:8px">
+      <div class="out" id="res" style="font-size:22px;height:56px;display:flex;align-items:center;flex:1;min-width:0;overflow:auto;white-space:nowrap;word-break:normal;cursor:pointer" title="Click to copy"></div>
+      <select class="in" id="to" style="height:56px;width:46%"></select>
+    </div>
+    <p class="small muted" id="formula"></p>
+  </div>
+  <div class="panel flush"><div id="all"></div></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, seg, store, esc } = UI;
+const U = {
+  length: { _: 'Length', m: ['Metre', 1], km: ['Kilometre', 1e3], cm: ['Centimetre', .01], mm: ['Millimetre', .001], µm: ['Micrometre', 1e-6], mi: ['Mile', 1609.344], yd: ['Yard', .9144], ft: ['Foot', .3048], in: ['Inch', .0254], nmi: ['Nautical mile', 1852] },
+  weight: { _: 'Weight', kg: ['Kilogram', 1], g: ['Gram', .001], mg: ['Milligram', 1e-6], t: ['Tonne', 1e3], lb: ['Pound', .45359237], oz: ['Ounce', .028349523125], st: ['Stone', 6.35029318], ct: ['Carat', .0002] },
+  temp: { _: 'Temperature', C: ['Celsius'], F: ['Fahrenheit'], K: ['Kelvin'] },
+  area: { _: 'Area', 'm²': ['Square metre', 1], 'km²': ['Square kilometre', 1e6], ha: ['Hectare', 1e4], dönüm: ['Dönüm', 1e3], 'cm²': ['Square centimetre', 1e-4], 'ft²': ['Square foot', .09290304], 'in²': ['Square inch', .00064516], ac: ['Acre', 4046.8564224], 'mi²': ['Square mile', 2589988.110336] },
+  volume: { _: 'Volume', L: ['Litre', 1], mL: ['Millilitre', .001], 'm³': ['Cubic metre', 1e3], gal: ['US gallon', 3.785411784], qt: ['US quart', .946352946], cup: ['US cup', .2365882365], 'fl oz': ['US fluid ounce', .0295735295625], tbsp: ['Tablespoon', .01478676478125], tsp: ['Teaspoon', .00492892159375], 'imp gal': ['Imperial gallon', 4.54609] },
+  speed: { _: 'Speed', 'km/h': ['Kilometres / hour', 1 / 3.6], 'm/s': ['Metres / second', 1], mph: ['Miles / hour', .44704], kn: ['Knot', 1852 / 3600], 'ft/s': ['Feet / second', .3048], mach: ['Mach (sea level)', 340.29] },
+  data: { _: 'Data', B: ['Byte', 1], KB: ['Kilobyte', 1e3], MB: ['Megabyte', 1e6], GB: ['Gigabyte', 1e9], TB: ['Terabyte', 1e12], KiB: ['Kibibyte', 1024], MiB: ['Mebibyte', 1024 ** 2], GiB: ['Gibibyte', 1024 ** 3], TiB: ['Tebibyte', 1024 ** 4], bit: ['Bit', .125], Mbit: ['Megabit', 125000] },
+  time: { _: 'Time', s: ['Second', 1], ms: ['Millisecond', .001], min: ['Minute', 60], h: ['Hour', 3600], d: ['Day', 86400], wk: ['Week', 604800], mo: ['Month (avg)', 2629746], yr: ['Year (avg)', 31556952] },
+  pressure: { _: 'Pressure', Pa: ['Pascal', 1], kPa: ['Kilopascal', 1e3], bar: ['Bar', 1e5], atm: ['Atmosphere', 101325], psi: ['PSI', 6894.757293168], mmHg: ['mmHg', 133.322387415] },
+  energy: { _: 'Energy', J: ['Joule', 1], kJ: ['Kilojoule', 1e3], cal: ['Calorie', 4.184], kcal: ['Kilocalorie', 4184], Wh: ['Watt-hour', 3600], kWh: ['Kilowatt-hour', 3.6e6], BTU: ['BTU', 1055.05585262] }
+};
+$('#cat').innerHTML = Object.entries(U).map(([k, v]) => `<button data-v="${k}">${v._}</button>`).join('');
+const DEF = { length: ['km', 'mi'], weight: ['kg', 'lb'], temp: ['C', 'F'], area: ['m²', 'ft²'], volume: ['L', 'gal'], speed: ['km/h', 'mph'], data: ['GB', 'GiB'], time: ['h', 'min'], pressure: ['bar', 'psi'], energy: ['kcal', 'kJ'] };
+const cat = seg($('#cat'), c => { fill(c); run() });
+function fill(c) { const o = Object.entries(U[c]).filter(([k]) => k != '_').map(([k, v]) => `<option value="${esc(k)}">${v[0]} (${esc(k)})</option>`).join(''); $('#from').innerHTML = $('#to').innerHTML = o; [$('#from').value, $('#to').value] = DEF[c] }
+function toBase(c, u, v) { if (c != 'temp') return v * U[c][u][1]; return u == 'C' ? v : u == 'F' ? (v - 32) * 5 / 9 : v - 273.15 }
+function fromBase(c, u, v) { if (c != 'temp') return v / U[c][u][1]; return u == 'C' ? v : u == 'F' ? v * 9 / 5 + 32 : v + 273.15 }
+const nf = n => !isFinite(n) ? '—' : Math.abs(n) >= 1e15 || (Math.abs(n) < 1e-6 && n) ? n.toExponential(6) : (+n.toPrecision(12)).toLocaleString(undefined, { maximumFractionDigits: 10 });
+function run() {
+  const c = cat.get(), v = parseFloat($('#v').value.replace(',', '.')) || 0, b = toBase(c, $('#from').value, v), r = fromBase(c, $('#to').value, b);
+  $('#res').textContent = nf(r);
+  $('#formula').textContent = `${nf(v)} ${$('#from').value} = ${nf(r)} ${$('#to').value}` + (c != 'temp' && v != 1 ? ` · 1 ${$('#from').value} = ${nf(fromBase(c, $('#to').value, toBase(c, $('#from').value, 1)))} ${$('#to').value}` : '');
+  $('#all').innerHTML = Object.entries(U[c]).filter(([k]) => k != '_').map(([k, u]) => `<button data-c="${nf(fromBase(c, k, b))}" style="display:flex;justify-content:space-between;gap:12px;width:100%;padding:10px 16px;border-bottom:1px solid var(--line);text-align:left;${k == $('#to').value ? 'background:var(--soft)' : ''}"><span>${u[0]}</span><span class="mono">${nf(fromBase(c, k, b))} <span class="muted">${esc(k)}</span></span></button>`).join('');
+  store.set('units', { c, v: $('#v').value });
+}
+$('#all').onclick = e => { const b = e.target.closest('[data-c]'); if (b) copy(b.dataset.c) };
+$('#res').onclick = () => copy($('#res').textContent);
+$('#v').oninput = run; $('#from').onchange = $('#to').onchange = run;
+$('#swap').onclick = () => { [$('#from').value, $('#to').value] = [$('#to').value, $('#from').value]; run() };
+const s = store.get('units', { c: 'length', v: '1' }); cat.set(s.c); fill(s.c); $('#v').value = s.v; run();
+})();
+</script>
+</body>
+</html>

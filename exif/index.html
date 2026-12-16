@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Photo Metadata Viewer & Remover · Argun Tools</title>
+<meta name="description" content="See the hidden EXIF data in your photos — camera, date and GPS location — and remove it before sharing. Lossless for JPG.">
+<meta property="og:title" content="Photo Metadata Viewer & Remover · Argun Tools">
+<meta property="og:description" content="See the hidden EXIF data in your photos — camera, date and GPS location — and remove it before sharing. Lossless for JPG.">
+<meta property="og:url" content="https://tools.argun.dev/exif/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="exif">
+<main class="tool"><div class="app">
+<div class="cols">
+  <div class="stack">
+    <div id="drop"></div>
+    <div class="view checker" id="view" hidden style="padding:14px;min-height:0"><img id="img" alt="" style="border-radius:12px;max-height:46vh"></div>
+  </div>
+  <div class="stack">
+    <div class="panel" id="alert" hidden style="border-color:color-mix(in srgb,var(--o) 40%,var(--line));background:color-mix(in srgb,var(--o) 6%,var(--card))">
+      <b style="display:flex;align-items:center;gap:8px">📍 This photo contains its location</b>
+      <p class="note" id="loc" style="margin-top:4px"></p>
+    </div>
+    <div class="panel">
+      <h3>Metadata <span id="cnt"></span></h3>
+      <dl class="kv" id="kv" style="grid-template-columns:auto 1fr"><dt>—</dt><dd style="font-family:var(--sans)">Drop a photo to inspect it.</dd></dl>
+    </div>
+    <div class="panel stack" id="act" hidden style="gap:8px">
+      <button class="btn pri wide" id="strip">Remove metadata & download</button>
+      <p class="note" id="how"></p>
+    </div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, esc, bytes, base, download, loadImage, toBlob, canvas, toast } = UI;
+let file, buf, tags;
+UI.drop($('#drop'), { accept: 'image/*', mini: true, title: 'Drop a photo', hint: 'JPG from a phone or camera has the most data', onFiles: open });
+const NAMES = { 0x10F: 'Camera make', 0x110: 'Camera model', 0x112: 'Orientation', 0x131: 'Software', 0x132: 'Modified', 0x13B: 'Artist', 0x8298: 'Copyright', 0x10E: 'Description',
+  0x829A: 'Exposure', 0x829D: 'Aperture', 0x8827: 'ISO', 0x9003: 'Taken', 0x9004: 'Digitized', 0x920A: 'Focal length', 0xA405: 'Focal (35mm)', 0x9209: 'Flash', 0xA434: 'Lens', 0xA433: 'Lens make', 0xA002: 'Width', 0xA003: 'Height', 0x9010: 'Time zone', 0xA431: 'Serial number', 0xA420: 'Image ID', 0x9286: 'Comment' };
+function parse(ab) {
+  const v = new DataView(ab), out = {};
+  if (v.getUint16(0) != 0xFFD8) return null;
+  let o = 2;
+  while (o < v.byteLength - 4) {
+    const m = v.getUint16(o), len = v.getUint16(o + 2);
+    if (m == 0xFFE1 && v.getUint32(o + 4) == 0x45786966) {
+      const t = o + 10, le = v.getUint16(t) == 0x4949, u16 = p => v.getUint16(t + p, le), u32 = p => v.getUint32(t + p, le);
+      const val = (type, cnt, p) => {
+        const sz = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 }[type] || 1, at = sz * cnt > 4 ? u32(p) : p;
+        if (type == 2) { let s = ''; for (let i = 0; i < cnt - 1; i++) { const c = v.getUint8(t + at + i); if (c) s += String.fromCharCode(c) } return s.trim() }
+        if (type == 3) return cnt == 1 ? u16(at) : Array.from({ length: cnt }, (_, i) => u16(at + i * 2));
+        if (type == 4 || type == 9) return u32(at);
+        if (type == 5 || type == 10) { const r = Array.from({ length: cnt }, (_, i) => [u32(at + i * 8), u32(at + i * 8 + 4)]); return cnt == 1 ? r[0] : r }
+        return null;
+      };
+      const ifd = (p, into) => { const n = u16(p); for (let i = 0; i < n; i++) { const e = p + 2 + i * 12; try { into[u16(e)] = val(u16(e + 2), u32(e + 4), e + 8) } catch (x) {} } return u32(p + 2 + n * 12) };
+      ifd(u32(4), out);
+      if (out[0x8769]) ifd(out[0x8769], out);
+      if (out[0x8825]) { const g = {}; ifd(out[0x8825], g); out.gps = g }
+      break;
+    }
+    if ((m & 0xFF00) != 0xFF00) break;
+    o += 2 + len;
+  }
+  return out;
+}
+const rat = r => Array.isArray(r) ? r[0] / (r[1] || 1) : r;
+function fmt(k, x) {
+  if (k == 0x829A) { const n = rat(x); return n < 1 ? '1/' + Math.round(1 / n) + ' s' : n + ' s' }
+  if (k == 0x829D) return 'ƒ/' + rat(x).toFixed(1);
+  if (k == 0x920A) return rat(x).toFixed(1) + ' mm';
+  if (k == 0xA405) return x + ' mm';
+  if (k == 0x9209) return x & 1 ? 'Fired' : 'Off';
+  if (k == 0x112) return ['', 'Normal', 'Mirrored', 'Rotated 180°', 'Flipped', 'Rotated 90° + mirror', 'Rotated 90°', 'Rotated 270° + mirror', 'Rotated 270°'][x] || x;
+  return Array.isArray(x) ? x.join(', ') : x;
+}
+async function open([f]) {
+  file = f; buf = await f.arrayBuffer();
+  try { $('#img').src = (await loadImage(f)).src; $('#view').hidden = false } catch (e) {}
+  tags = parse(buf) || {};
+  const rows = [['File', esc(f.name)], ['Type', f.type || '—'], ['Size', bytes(f.size)]];
+  let n = 0;
+  for (const k in NAMES) if (tags[k] != null && tags[k] !== '') { rows.push([NAMES[k], esc(fmt(+k, tags[k]))]); n++ }
+  const g = tags.gps;
+  $('#alert').hidden = true;
+  if (g && g[2] && g[4]) {
+    const dms = a => rat(a[0]) + rat(a[1]) / 60 + rat(a[2]) / 3600;
+    const lat = dms(g[2]) * (g[1] == 'S' ? -1 : 1), lon = dms(g[4]) * (g[3] == 'W' ? -1 : 1);
+    rows.push(['GPS', `${lat.toFixed(6)}, ${lon.toFixed(6)}`]); if (g[6]) rows.push(['Altitude', rat(g[6]).toFixed(0) + ' m']); n++;
+    $('#alert').hidden = false;
+    $('#loc').innerHTML = `Anyone you send the original file to can see where it was taken: <a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}">${lat.toFixed(5)}, ${lon.toFixed(5)} ↗</a>`;
+  }
+  $('#cnt').innerHTML = `<span class="badge ${n ? 'o' : 'g'}">${n ? n + ' fields' : 'clean'}</span>`;
+  $('#kv').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + (n ? '' : '<dt></dt><dd style="font-family:var(--sans);color:var(--muted)">No camera or location data found.</dd>');
+  const jpg = new Uint8Array(buf, 0, 2)[0] == 0xFF;
+  $('#act').hidden = false;
+  $('#how').textContent = jpg && (tags[0x112] || 1) == 1 ? 'JPG: metadata blocks are cut out losslessly — image quality is untouched.' : 'The image is re-drawn without metadata (PNG stays lossless, JPG is saved at 95%).';
+}
+function stripJpeg(ab) {
+  const b = new Uint8Array(ab), v = new DataView(ab), parts = [b.subarray(0, 2)];
+  let o = 2;
+  while (o < b.length) {
+    const m = v.getUint16(o);
+    if (m == 0xFFDA) { parts.push(b.subarray(o)); break }
+    const len = v.getUint16(o + 2), keep = !((m >= 0xFFE1 && m <= 0xFFEF && m != 0xFFE2) || m == 0xFFFE);
+    if (keep) parts.push(b.subarray(o, o + 2 + len));
+    o += 2 + len;
+  }
+  return new Blob(parts, { type: 'image/jpeg' });
+}
+$('#strip').onclick = async () => {
+  const jpg = new Uint8Array(buf, 0, 2)[0] == 0xFF;
+  let out;
+  if (jpg && (tags[0x112] || 1) == 1) out = stripJpeg(buf);
+  else { const im = await loadImage(file), c = canvas(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); out = await toBlob(c, jpg ? 'image/jpeg' : 'image/png', .95) }
+  download(out, base(file.name) + '-clean.' + (jpg ? 'jpg' : 'png'));
+  toast('Clean copy saved');
+};
+})();
+</script>
+</body>
+</html>

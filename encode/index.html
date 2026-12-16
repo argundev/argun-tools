@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Encode / Decode — Base64, URL, HTML · Argun Tools</title>
+<meta name="description" content="Encode and decode Base64 (UTF-8 and URL-safe), URL components, HTML entities, Unicode escapes and hex. Convert files to Base64 data URLs.">
+<meta property="og:title" content="Encode / Decode — Base64, URL, HTML · Argun Tools">
+<meta property="og:description" content="Encode and decode Base64 (UTF-8 and URL-safe), URL components, HTML entities, Unicode escapes and hex. Convert files to Base64 data URLs.">
+<meta property="og:url" content="https://tools.argun.dev/encode/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="encode">
+<main class="tool"><div class="app">
+<div class="panel" style="padding:10px 12px">
+  <div class="row" style="gap:8px">
+    <div class="seg" id="kind" data-v="b64"><button data-v="b64">Base64</button><button data-v="url">URL</button><button data-v="html">HTML</button><button data-v="uni">Unicode</button><button data-v="hex">Hex</button><button data-v="bin">Binary</button></div>
+    <span class="grow"></span>
+    <div class="seg" id="dir" data-v="enc"><button data-v="enc">Encode</button><button data-v="dec">Decode</button></div>
+    <label class="check small" id="safeL"><input type="checkbox" id="safe">URL-safe</label>
+  </div>
+</div>
+<div class="cols" style="margin-top:14px">
+  <div class="panel stack" style="gap:8px"><h3 style="margin:0">Input</h3><textarea class="in mono" id="in" spellcheck="false" style="min-height:300px" placeholder="Type or paste…"></textarea><div id="file"></div></div>
+  <div class="panel stack" style="gap:8px"><h3 style="margin:0">Output <span class="row" style="gap:4px"><button class="btn sm" id="swap">⇄ Swap</button><button class="btn sm pri" id="cp">Copy</button></span></h3><textarea class="in mono" id="out" readonly style="min-height:300px"></textarea><p class="small" id="err" style="color:var(--o)"></p><div id="prev"></div></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, copy, seg, esc, bytes, toast } = UI;
+const kind = seg($('#kind'), () => { $('#safeL').hidden = kind.get() != 'b64'; run() }), dir = seg($('#dir'), run);
+const te = new TextEncoder(), td = new TextDecoder('utf-8', { fatal: true });
+const b64e = (u8, safe) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); s = btoa(s); return safe ? s.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : s };
+const b64d = s => { s = s.replace(/^data:[^,]*,/, '').replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)) };
+const ENT = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const F = {
+  b64: [s => b64e(te.encode(s), $('#safe').checked), s => { const b = b64d(s); try { return td.decode(b) } catch (e) { return { bin: b } } }],
+  url: [s => encodeURIComponent(s), s => decodeURIComponent(s.replace(/\+/g, ' '))],
+  html: [s => s.replace(/[&<>"']/g, c => ENT[c]).replace(/[^\x00-\x7F]/gu, c => '&#' + c.codePointAt(0) + ';'), s => { const d = document.createElement('textarea'); d.innerHTML = s; return d.value }],
+  uni: [s => [...s].map(c => { const n = c.codePointAt(0); return n < 128 ? c : n > 0xFFFF ? '\\u{' + n.toString(16) + '}' : '\\u' + n.toString(16).padStart(4, '0') }).join(''), s => s.replace(/\\u\{([0-9a-f]+)\}|\\u([0-9a-f]{4})|\\x([0-9a-f]{2})/gi, (m, a, b, c) => String.fromCodePoint(parseInt(a || b || c, 16)))],
+  hex: [s => [...te.encode(s)].map(b => b.toString(16).padStart(2, '0')).join(' '), s => td.decode(Uint8Array.from(s.replace(/0x|[^0-9a-f]/gi, '').match(/../g) || [], h => parseInt(h, 16)))],
+  bin: [s => [...te.encode(s)].map(b => b.toString(2).padStart(8, '0')).join(' '), s => td.decode(Uint8Array.from(s.replace(/[^01]/g, '').match(/.{8}/g) || [], b => parseInt(b, 2)))]
+};
+function sniff(b) { const h = [...b.subarray(0, 4)].map(x => x.toString(16).padStart(2, '0')).join(''); return h.startsWith('89504e47') ? 'image/png' : h.startsWith('ffd8') ? 'image/jpeg' : h.startsWith('47494638') ? 'image/gif' : h.startsWith('52494646') ? 'image/webp' : h.startsWith('25504446') ? 'application/pdf' : null }
+function run() {
+  $('#err').textContent = ''; $('#prev').innerHTML = '';
+  const s = $('#in').value; if (!s) { $('#out').value = ''; return }
+  try {
+    const r = F[kind.get()][dir.get() == 'enc' ? 0 : 1](s);
+    if (r && r.bin) {
+      const type = sniff(r.bin); $('#out').value = `[binary data · ${bytes(r.bin.length)}${type ? ' · ' + type : ''}]`;
+      const url = URL.createObjectURL(new Blob([r.bin], { type: type || 'application/octet-stream' }));
+      $('#prev').innerHTML = (type && type.startsWith('image/') ? `<img src="${url}" style="max-width:100%;max-height:240px;border-radius:10px;border:1px solid var(--line);display:block;margin-bottom:8px">` : '') + `<a class="btn sm" href="${url}" download="decoded${type ? '.' + type.split('/')[1] : '.bin'}">Download file</a>`;
+    } else $('#out').value = r;
+  } catch (e) { $('#out').value = ''; $('#err').textContent = 'Could not ' + (dir.get() == 'enc' ? 'encode' : 'decode') + ' — check the input.' }
+}
+$('#in').oninput = run; $('#safe').onchange = run;
+$('#cp').onclick = () => copy($('#out').value);
+$('#swap').onclick = () => { if ($('#out').value.startsWith('[binary')) return; $('#in').value = $('#out').value; dir.set(dir.get() == 'enc' ? 'dec' : 'enc'); run() };
+UI.drop($('#file'), { mini: true, title: 'File → Base64', hint: 'Drop any file to get its data URL', icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>', noPaste: true, async onFiles([f]) {
+  if (f.size > 15e6) return toast('File too large (max 15 MB)');
+  const u8 = new Uint8Array(await f.arrayBuffer());
+  kind.set('b64'); dir.set('enc'); $('#safeL').hidden = false;
+  $('#in').value = ''; $('#out').value = `data:${f.type || 'application/octet-stream'};base64,` + b64e(u8);
+  $('#prev').innerHTML = `<span class="small muted">${esc(f.name)} · ${bytes(f.size)} → ${bytes($('#out').value.length)}</span>`;
+}});
+})();
+</script>
+</body>
+</html>

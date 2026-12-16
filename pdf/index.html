@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PDF Maker — Merge PDFs & Images · Argun Tools</title>
+<meta name="description" content="Combine JPG, PNG and PDF files into one PDF. Reorder pages, pick a page size and download — free and private, in your browser.">
+<meta property="og:title" content="PDF Maker — Merge PDFs & Images · Argun Tools">
+<meta property="og:description" content="Combine JPG, PNG and PDF files into one PDF. Reorder pages, pick a page size and download — free and private, in your browser.">
+<meta property="og:url" content="https://tools.argun.dev/pdf/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="pdf">
+<main class="tool"><div class="app">
+<div class="cols side">
+  <div class="stack">
+    <div id="drop"></div>
+    <ul id="list" style="list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px"></ul>
+  </div>
+  <div class="panel stack" style="position:sticky;top:14px">
+    <label class="f"><span>Page size for images</span><select class="in" id="ps"><option value="fit">Same as image</option><option value="a4" selected>A4</option><option value="letter">Letter</option></select></label>
+    <div class="f"><span>Orientation</span><div class="seg full" id="or" data-v="auto"><button data-v="auto">Auto</button><button data-v="p">Portrait</button><button data-v="l">Landscape</button></div></div>
+    <label class="f"><span>Margin <b id="mv">20 pt</b></span><input type="range" id="m" min="0" max="72" value="20"></label>
+    <label class="f"><span>File name</span><input class="in" id="fn" value="document"></label>
+    <div class="out" id="sum" style="font-family:var(--sans);font-size:14px">Add images or PDFs. Drag the cards to reorder.</div>
+    <button class="btn pri wide" id="go" disabled>Create PDF</button>
+    <button class="btn wide" id="clr" disabled>Clear</button>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script><script src="../assets/vendor/pdf-lib.min.js"></script>
+<script>
+(() => {
+const { $, esc, bytes, download, loadImage, toBlob, canvas, seg, toast, icon } = UI;
+let items = [], dragI = -1;
+const or = seg($('#or'));
+$('#m').oninput = () => $('#mv').textContent = $('#m').value + ' pt';
+UI.drop($('#drop'), { accept: 'image/*,application/pdf,.pdf', multiple: true, mini: true, title: 'Add images or PDFs', hint: 'Drop several files at once', onFiles: add });
+async function add(fs) {
+  for (const f of fs) {
+    if (f.type == 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      try { const d = await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true }); items.push({ f, pdf: true, pages: d.getPageCount() }) } catch (e) { toast(f.name + ' could not be read') }
+    } else { try { const im = await loadImage(f); items.push({ f, im }) } catch (e) { toast(f.name + ': unsupported image') } }
+  }
+  list();
+}
+function list() {
+  $('#go').disabled = $('#clr').disabled = !items.length;
+  const pages = items.reduce((s, i) => s + (i.pdf ? i.pages : 1), 0);
+  $('#sum').innerHTML = items.length ? `<b>${pages} page${pages > 1 ? 's' : ''}</b> from ${items.length} file${items.length > 1 ? 's' : ''} · ${bytes(items.reduce((s, i) => s + i.f.size, 0))}` : 'Add images or PDFs. Drag the cards to reorder.';
+  $('#list').innerHTML = items.map((it, i) => `<li draggable="true" data-i="${i}" class="panel" style="padding:8px;cursor:grab;position:relative">
+    ${it.pdf ? `<div style="aspect-ratio:3/4;border-radius:10px;background:color-mix(in srgb,var(--p) 12%,var(--card));color:var(--p);display:grid;place-items:center;align-content:center;gap:4px">${icon('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>')}<b class="small">${it.pages} pages</b></div>` : `<img src="${it.im.src}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;display:block;background:var(--soft)">`}
+    <div class="small" style="margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${i + 1}. ${esc(it.f.name)}</div>
+    <div class="row" style="position:absolute;top:12px;right:12px;gap:4px">
+      <button class="btn sm icon" data-mv="${i},-1" title="Move left" style="width:28px;height:28px">‹</button><button class="btn sm icon" data-mv="${i},1" title="Move right" style="width:28px;height:28px">›</button><button class="btn sm icon" data-x="${i}" title="Remove" style="width:28px;height:28px">×</button>
+    </div></li>`).join('');
+}
+const move = (a, b) => { if (b < 0 || b >= items.length) return; const [x] = items.splice(a, 1); items.splice(b, 0, x); list() };
+$('#list').onclick = e => { const m = e.target.closest('[data-mv]'), x = e.target.closest('[data-x]'); if (m) { const [i, d] = m.dataset.mv.split(',').map(Number); move(i, i + d) } if (x) { items.splice(+x.dataset.x, 1); list() } };
+$('#list').addEventListener('dragstart', e => { const li = e.target.closest('li'); if (li) { dragI = +li.dataset.i; li.style.opacity = .4 } });
+$('#list').addEventListener('dragover', e => e.preventDefault());
+$('#list').addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); const li = e.target.closest('li'); if (li && dragI >= 0) move(dragI, +li.dataset.i); dragI = -1 });
+$('#list').addEventListener('dragend', () => { dragI = -1; list() });
+$('#clr').onclick = () => { items = []; list() };
+$('#go').onclick = async () => {
+  $('#go').classList.add('busy');
+  try {
+    const { PDFDocument } = PDFLib, doc = await PDFDocument.create(), M = +$('#m').value;
+    for (const it of items) {
+      if (it.pdf) { const src = await PDFDocument.load(await it.f.arrayBuffer(), { ignoreEncryption: true }); (await doc.copyPages(src, src.getPageIndices())).forEach(p => doc.addPage(p)); continue }
+      let im;
+      if (it.f.type == 'image/png') im = await doc.embedPng(await it.f.arrayBuffer());
+      else { const c = canvas(it.im.naturalWidth, it.im.naturalHeight), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(it.im, 0, 0); im = await doc.embedJpg(await (await toBlob(c, 'image/jpeg', .92)).arrayBuffer()) }
+      const iw = im.width * .75, ih = im.height * .75, sz = { a4: [595.28, 841.89], letter: [612, 792] }[$('#ps').value];
+      let W, H;
+      if (!sz) { W = iw + M * 2; H = ih + M * 2 } else { const o = or.get(), land = o == 'l' || (o == 'auto' && iw > ih); [W, H] = land ? [sz[1], sz[0]] : sz }
+      const k = Math.min((W - M * 2) / iw, (H - M * 2) / ih, sz ? Infinity : 1), pg = doc.addPage([W, H]);
+      pg.drawImage(im, { x: (W - iw * k) / 2, y: (H - ih * k) / 2, width: iw * k, height: ih * k });
+    }
+    download(new Blob([await doc.save()], { type: 'application/pdf' }), ($('#fn').value.trim() || 'document') + '.pdf');
+  } catch (e) { console.error(e); toast('Could not create the PDF') }
+  $('#go').classList.remove('busy');
+};
+})();
+</script>
+</body>
+</html>

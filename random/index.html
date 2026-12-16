@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Random Number Generator · Argun Tools</title>
+<meta name="description" content="Generate random numbers in any range, roll dice and flip a coin. Uses your browser's secure random generator.">
+<meta property="og:title" content="Random Number Generator · Argun Tools">
+<meta property="og:description" content="Generate random numbers in any range, roll dice and flip a coin. Uses your browser's secure random generator.">
+<meta property="og:url" content="https://tools.argun.dev/random/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="random">
+<main class="tool"><div class="app">
+<div class="panel" style="padding:10px"><div class="seg full" id="mode" data-v="num"><button data-v="num">Numbers</button><button data-v="dice">Dice</button><button data-v="coin">Coin</button></div></div>
+<div class="cols side-l" style="margin-top:14px">
+  <div class="panel stack">
+    <div id="numO" class="fields two"><label class="f"><span>Min</span><input class="in mono" id="min" value="1"></label><label class="f"><span>Max</span><input class="in mono" id="max" value="100"></label><label class="f"><span>How many</span><input class="in mono" id="cnt" value="1"></label><label class="check" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="uniq" checked>No repeats</label></div>
+    <div id="diceO" hidden><label class="f"><span>Dice <b id="dv">2</b></span><input type="range" id="dn" min="1" max="6" value="2"></label></div>
+    <button class="btn pri wide" id="go" style="height:52px;font-size:16px">Generate</button>
+    <p class="small muted" id="hist"></p>
+  </div>
+  <div class="panel" style="display:grid;place-items:center;min-height:300px;text-align:center" id="out"><span class="muted">Press Generate</span></div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, seg, copy } = UI;
+const rnd = n => { const a = new Uint32Array(1), lim = Math.floor(2 ** 32 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n };
+const mode = seg($('#mode'), m => { $('#numO').hidden = m != 'num'; $('#diceO').hidden = m != 'dice'; $('#go').textContent = m == 'coin' ? 'Flip' : m == 'dice' ? 'Roll' : 'Generate' });
+$('#dn').oninput = () => $('#dv').textContent = $('#dn').value;
+const pips = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const die = n => `<span style="display:inline-grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px;width:84px;height:84px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 24px -14px rgba(0,0,0,.4);margin:6px;animation:roll .6s var(--spring) both">${Array.from({ length: 9 }, (_, i) => `<i style="border-radius:50%;background:${pips[n].includes(i) ? 'var(--fg)' : 'transparent'}"></i>`).join('')}</span>`;
+let hist = [];
+$('#go').onclick = () => {
+  const m = mode.get(); let html, rec;
+  if (m == 'num') {
+    let a = Math.round(+$('#min').value), b = Math.round(+$('#max').value); if (a > b) [a, b] = [b, a];
+    const n = Math.min(1000, Math.max(1, +$('#cnt').value || 1)), span = b - a + 1, uniq = $('#uniq').checked && n <= span, out = [], seen = new Set();
+    while (out.length < n) { const v = a + rnd(span); if (uniq && seen.has(v)) continue; seen.add(v); out.push(v) }
+    rec = out.join(', ');
+    html = n == 1 ? `<div class="mono" style="font-size:clamp(64px,12vw,120px);font-weight:600;letter-spacing:-.05em;animation:roll .5s var(--spring) both">${out[0]}</div>` : `<div class="mono" style="font-size:18px;line-height:1.9;word-break:break-word">${out.join(' · ')}</div>`;
+  } else if (m == 'dice') { const ds = Array.from({ length: +$('#dn').value }, () => 1 + rnd(6)); rec = ds.join('+') + '=' + ds.reduce((a, b) => a + b); html = `<div>${ds.map(die).join('')}<p class="mono" style="margin-top:14px;font-size:20px">= ${ds.reduce((a, b) => a + b)}</p></div>` }
+  else { const h = rnd(2); rec = h ? 'Heads' : 'Tails'; html = `<div><div style="width:150px;height:150px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-weight:700;font-size:22px;color:#fff;background:linear-gradient(145deg,#f59e0b,#ef4444);box-shadow:inset 0 -6px 12px rgba(0,0,0,.2),0 20px 40px -20px #ef4444;animation:flip .9s var(--ease) both">${h ? 'H' : 'T'}</div><p style="margin-top:16px;font-size:22px;font-weight:600">${h ? 'Heads' : 'Tails'}</p></div>` }
+  $('#out').innerHTML = html; $('#out').onclick = () => copy(rec);
+  hist.unshift(rec); hist = hist.slice(0, 8); $('#hist').textContent = 'History: ' + hist.join('  ·  ');
+};
+document.head.insertAdjacentHTML('beforeend', '<style>@keyframes roll{from{transform:rotate(-200deg) scale(.4);opacity:0}}@keyframes flip{from{transform:rotateY(1440deg) scale(.6)}}</style>');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Image to ASCII Art · Argun Tools</title>
+<meta name="description" content="Turn any photo into ASCII art made of text characters. Adjust width, character set and contrast, then copy or save.">
+<meta property="og:title" content="Image to ASCII Art · Argun Tools">
+<meta property="og:description" content="Turn any photo into ASCII art made of text characters. Adjust width, character set and contrast, then copy or save.">
+<meta property="og:url" content="https://tools.argun.dev/ascii/">
+<meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/base.css?v=202612160126">
+<script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../assets/tool.css?v=202612160126">
+</head>
+<body data-k="ascii">
+<main class="tool"><div class="app">
+<div class="cols side">
+  <div class="stack"><div id="drop"></div><div class="panel" id="ow" hidden style="overflow:auto;background:var(--soft)"><pre id="out" style="font-family:var(--mono);line-height:1;letter-spacing:0;white-space:pre;margin:0 auto;width:max-content"></pre></div></div>
+  <div class="panel stack" style="position:sticky;top:14px">
+    <label class="f"><span>Width (characters) <b id="wv"></b></span><input type="range" id="w" min="30" max="220" value="100"></label>
+    <label class="f"><span>Characters</span><select class="in" id="cs"><option value=" .:-=+*#%@">Classic</option><option value=" ░▒▓█">Blocks</option><option value=" .'`^&quot;,:;Il!i><~+_-?][}{1)(|\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&amp;8%B@$">Detailed</option><option value=" 01">Binary</option></select></label>
+    <label class="f"><span>Contrast <b id="cv"></b></span><input type="range" id="c" min="50" max="250" value="120"></label>
+    <label class="check"><input type="checkbox" id="inv">Invert</label>
+    <label class="f"><span>Preview size <b id="fv"></b></span><input type="range" id="fs" min="4" max="14" value="7"></label>
+    <div class="row"><button class="btn pri grow" id="cp" disabled>Copy</button><button class="btn grow" id="dl" disabled>.txt</button></div>
+  </div>
+</div>
+</div></main>
+<script src="../assets/catalog.js?v=202612160126"></script><script src="../assets/tr.js?v=202612160126"></script><script src="../assets/argun.js?v=202612160126"></script><script src="../assets/core.js?v=202612160126"></script><script src="../assets/tool.js?v=202612160126"></script>
+<script>
+(() => {
+const { $, loadImage, canvas, copy, download } = UI;
+let img, txt = '';
+UI.drop($('#drop'), { accept: 'image/*', title: 'Drop a photo', async onFiles([f]) { img = await loadImage(f); $('#ow').hidden = false; $('#cp').disabled = $('#dl').disabled = false; run() } });
+document.querySelector('.app').addEventListener('input', run);
+function run() {
+  $('#wv').textContent = $('#w').value; $('#cv').textContent = $('#c').value + '%'; $('#fv').textContent = $('#fs').value + 'px'; $('#out').style.fontSize = $('#fs').value + 'px';
+  if (!img) return;
+  const W = +$('#w').value, H = Math.round(W * img.naturalHeight / img.naturalWidth * .5), c = canvas(W, H), x = c.getContext('2d');
+  x.filter = `contrast(${$('#c').value}%) grayscale(1)`; x.drawImage(img, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H).data, cs = $('#cs').value, inv = $('#inv').checked !== matchMedia('(prefers-color-scheme: dark)').matches;
+  let s = ''; for (let y = 0; y < H; y++) { for (let i = 0; i < W; i++) { let v = d[(y * W + i) * 4] / 255; if (!inv) v = 1 - v; s += cs[Math.min(cs.length - 1, Math.floor(v * cs.length))] } s += '\n' }
+  txt = s; $('#out').textContent = s;
+}
+$('#cp').onclick = () => copy(txt); $('#dl').onclick = () => download(new Blob([txt], { type: 'text/plain' }), 'ascii-art.txt');
+run();
+})();
+</script>
+</body>
+</html>
