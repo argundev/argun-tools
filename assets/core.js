@@ -130,7 +130,7 @@ function footer(home, legal) {
     <div class="foot-brand">${window.ARGUN ? ARGUN('mutlu', 86) : ''}<div><strong>Argun Tools</strong><p>${t('100 small, free tools by Argun. Most of them run entirely in your browser.')}</p><a class="ig" href="https://www.instagram.com/argun.dev/" target="_blank" rel="noopener">@argun.dev</a></div></div>
     <div class="foot-cols">
       <div><h4>${t('Tools')}</h4>${CATS.map(c => `<a href="${home}#c-${c.toLowerCase()}">${cat(c)}</a>`).join('')}</div>
-      <div><h4>argun.dev</h4><a href="https://argun.dev">${t('Blog & videos')}</a><a href="https://games.argun.dev">${t('Games')}</a><a href="https://www.instagram.com/argun.dev/">Instagram</a><a href="mailto:hello@argun.dev">hello@argun.dev</a></div>
+      <div><h4>argun.dev</h4><a href="https://argun.dev">${t('Blog & videos')}</a><a href="https://games.argun.dev">${t('Games')}</a><a href="https://arena.argun.dev">Arena</a><a href="https://www.instagram.com/argun.dev/">Instagram</a><a href="mailto:hello@argun.dev">hello@argun.dev</a></div>
       <div><h4>${t('Legal')}</h4><a href="${legal('privacy')}">${t('Privacy Policy')}</a><a href="${legal('terms')}">${t('Terms of Service')}</a><a href="${legal('licenses')}">${t('Licenses')}</a></div>
     </div></div>
     <div class="copy"><span>© ${new Date().getFullYear()} argun.dev · tools</span><span>${t('Made with one eye, thought through twice.')} 👁️</span></div>`;
