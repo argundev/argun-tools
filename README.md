@@ -1,8 +1,14 @@
 <div align="center">
 
+**English** · [Türkçe](README.tr.md)
+
+</div>
+
+<div align="center">
+
 # Argun Tools
 
-**Tarayıcıda çalışan 100 ücretsiz araç. Kurulum yok, üyelik yok, dosyaların cihazından çıkmaz.**
+**100 free tools that run in your browser. Nothing to install, no sign-up, and your files never leave your device.**
 
 [tools.argun.dev](https://tools.argun.dev) · [argun.dev](https://argun.dev)
 
@@ -10,51 +16,51 @@
 
 ---
 
-## Ne var?
+## What's inside
 
-| Kategori | Araç | Örnekler |
+| Category | Count | Examples |
 |---|---:|---|
-| Görsel | 22 | Arka plan silici, SVG'ye çevirme, sıkıştırma ve boyutlandırma |
-| Geliştirici | 22 | JWT çözücü, SQL biçimlendirici, Base64, chmod |
-| Metin | 18 | Kelime sayacı, Markdown editörü, karşılaştırma |
-| Hesaplama | 12 | Yüzde, KDV, kredi, bileşik faiz |
-| Günlük | 12 | Birim çevirici, saat dilimleri, Pomodoro |
-| Tasarım | 8 | Renk dönüştürücü, CSS gradyan, favicon |
-| PDF | 6 | Birleştirme, bölme, resme çevirme, döndürme |
+| Image | 22 | Background remover, SVG converter, compress and resize |
+| Developer | 22 | JWT decoder, SQL formatter, Base64, chmod |
+| Text | 18 | Word counter, Markdown editor, diff |
+| Calculators | 12 | Percentage, VAT, loan, compound interest |
+| Everyday | 12 | Unit converter, time zones, Pomodoro |
+| Design | 8 | Color converter, CSS gradient, favicon |
+| PDF | 6 | Merge, split, convert to images, rotate |
 
-## Öne çıkanlar
+## Highlights
 
-- **Gizlilik önce:** Bütün işlemler tarayıcıda yapılır; dosyalar sunucuya yüklenmez.
-- **Hızlı:** Derleme adımı yok, her araç tek bir statik sayfa.
-- **İki dil:** Türkçe ve İngilizce arayüz.
-- **Klavye dostu:** `⌘K` komut paleti ile her araca anında ulaş.
+- **Privacy first:** Everything runs in your browser. Files are never uploaded to a server.
+- **Fast:** No build step. Each tool is a single static page.
+- **Two languages:** English and Turkish interface.
+- **Keyboard friendly:** Jump to any tool with the `⌘K` command palette.
 
-## Proje yapısı
+## Project structure
 
 ```
-index.html          Ana sayfa (sürükle-bırak alanı, arama, ⌘K)
-<araç>/index.html   Her araç kendi klasöründe
-assets/             Ortak stil, yardımcılar ve araç kataloğu (catalog.js)
+index.html          Home page (drop zone, search, ⌘K)
+<tool>/index.html   Each tool has its own folder
+assets/             Shared styles, helpers and the tool catalog (catalog.js)
 ```
 
-## Yerelde çalıştırma
+## Run it locally
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Ardından `http://localhost:8080` adresini aç.
+Then open `http://localhost:8080`.
 
-## Yayın
+## Deployment
 
-Dockerfile ile `nginx` üzerinde statik olarak yayınlanır.
+Served as a static site on `nginx`, using the included Dockerfile.
 
 ---
 
 <div align="center">
 
-Argun tarafından yapıldı · [argun.dev](https://argun.dev)
+Made by Argun · [argun.dev](https://argun.dev)
 
-© Argun. Tüm hakları saklıdır.
+© Argun. All rights reserved.
 
 </div>
