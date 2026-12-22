@@ -45,7 +45,7 @@ function translate() {
 function langSwitch() {
   const el = document.createElement('div'); el.className = 'lang'; el.setAttribute('translate', 'no');
   el.innerHTML = `<button data-l="en" class="${lang == 'en' ? 'on' : ''}">EN</button><button data-l="tr" class="${lang == 'tr' ? 'on' : ''}">TR</button>`;
-  el.onclick = e => { const b = e.target.closest('[data-l]'); if (b && b.dataset.l != lang) { store.set('lang', b.dataset.l); location.reload() } };
+  el.onclick = e => { const b = e.target.closest('[data-l]'); if (b && b.dataset.l != lang) { window.DIL ? DIL.set(b.dataset.l) : store.set('lang', b.dataset.l); location.reload() } };
   return el;
 }
 
@@ -127,10 +127,10 @@ function header(home, active) {
 function footer(home, legal) {
   const f = document.createElement('footer'); f.className = 'foot'; f.setAttribute('translate', 'no');
   f.innerHTML = `<div class="foot-in">
-    <div class="foot-brand">${window.ARGUN ? ARGUN('mutlu', 86) : ''}<div><strong>Argun Tools</strong><p>${t('100 small, free tools by Argun. Most of them run entirely in your browser.')}</p><a class="ig" href="https://www.instagram.com/argun.dev/" target="_blank" rel="noopener">@argun.dev</a></div></div>
+    <div class="foot-brand">${window.ARGUN ? ARGUN('mutlu', 86) : ''}<div><strong>Argun Tools</strong><p>${t('100 small, free tools by Argun. Most of them run entirely in your browser.')}</p><div data-social></div></div></div>
     <div class="foot-cols">
       <div><h4>${t('Tools')}</h4>${CATS.map(c => `<a href="${home}#c-${c.toLowerCase()}">${cat(c)}</a>`).join('')}</div>
-      <div><h4>argun.dev</h4><a href="https://argun.dev">${t('Blog & videos')}</a><a href="https://games.argun.dev">${t('Games')}</a><a href="https://arena.argun.dev">Arena</a><a href="https://www.instagram.com/argun.dev/">Instagram</a><a href="mailto:hello@argun.dev">hello@argun.dev</a></div>
+      <div><h4>argun.dev</h4><a href="https://decoded.argun.dev/">${t('Blog & videos')}</a><a href="https://games.argun.dev">${t('Games')}</a><a href="https://coop.argun.dev">Coop</a><a href="https://arena.argun.dev">Arena</a><a href="https://sound.argun.dev">${lang == 'tr' ? 'Ses' : 'Sound'}</a><a href="https://art.argun.dev">${lang == 'tr' ? 'Sanat' : 'Art'}</a><a href="https://focus.argun.dev">${lang == 'tr' ? 'Odak' : 'Focus'}</a><a href="mailto:hello@argun.dev">hello@argun.dev</a></div>
       <div><h4>${t('Legal')}</h4><a href="${legal('privacy')}">${t('Privacy Policy')}</a><a href="${legal('terms')}">${t('Terms of Service')}</a><a href="${legal('licenses')}">${t('Licenses')}</a></div>
     </div></div>
     <div class="copy"><span>© ${new Date().getFullYear()} argun.dev · tools</span><span>${t('Made with one eye, thought through twice.')} 👁️</span></div>`;

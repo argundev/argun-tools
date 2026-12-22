@@ -3,14 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../../assets/dil.js?v=202612230011" data-key="at-lang" data-json></script>
+<link rel="canonical" href="https://tools.argun.dev/legal/privacy/">
+<link rel="alternate" hreflang="en" href="https://tools.argun.dev/legal/privacy/">
+<link rel="alternate" hreflang="tr" href="https://tools.argun.dev/legal/privacy/?lang=tr">
+<link rel="alternate" hreflang="x-default" href="https://tools.argun.dev/legal/privacy/">
 <title>Privacy Policy · Argun Tools</title>
 <meta name="description" content="How Argun Tools handles your data: no accounts, no tracking, files are processed on your device.">
 <meta name="theme-color" content="#FBEDE0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161413" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../../assets/icon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="../../assets/base.css?v=202612221626">
+<link rel="stylesheet" href="../../assets/base.css?v=202612230011">
 <script>try{var t=JSON.parse(localStorage.getItem('at-theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<link rel="stylesheet" href="../../assets/legal.css?v=202612221626">
+<link rel="stylesheet" href="../../assets/legal.css?v=202612230011">
 </head>
 <body>
 <main class="doc">
@@ -60,6 +65,7 @@
 <tr><td>IndexedDB <code>argun-tools</code></td><td>Briefly holds a file you drop on the home page so the tool you pick can open it; deleted as soon as the tool reads it</td></tr>
 <tr><td>Cache Storage <code>argun-models-v1</code></td><td>Keeps the Background Remover’s AI model (about 47 MB) so it is downloaded only once. It contains no personal data.</td></tr>
 </table></div>
+<p><b>Language cookie:</b> a small cookie called <code>argun_lang</code> remembers the language you pick (English or Turkish) for one year on all argun.dev sites. It is used for nothing else. Until you pick one, the site opens in Turkish if you connect from Türkiye and in English everywhere else; that result stays in your browser for a day and is not sent to us.</p>
 <p>These values are strictly necessary for features you actively use, so no consent banner is needed for them. You can delete them at any time by clearing the site data for tools.argun.dev in your browser settings. The AI model and OCR files may also be kept in your browser’s cache so they don’t have to be downloaded again.</p>
 
 <h2>6. Technical data when you visit</h2>
@@ -144,6 +150,7 @@
 <tr><td>IndexedDB <code>argun-tools</code></td><td>Ana sayfaya bıraktığın bir dosyayı, seçtiğin araç açabilsin diye kısa süreliğine tutar; araç okur okumaz silinir</td></tr>
 <tr><td>Cache Storage <code>argun-models-v1</code></td><td>Arka Plan Silici’nin yapay zekâ modelini (yaklaşık 47 MB) tutar, böylece yalnızca bir kez indirilir. Kişisel veri içermez.</td></tr>
 </table></div>
+<p><b>Dil çerezi:</b> <code>argun_lang</code> adlı küçük çerez, seçtiğin dili (Türkçe ya da İngilizce) bütün argun.dev sitelerinde bir yıl hatırlar. Başka hiçbir iş için kullanılmaz. Sen seçene kadar site Türkiye’den girersen Türkçe, başka ülkelerden girersen İngilizce açılır; bu sonuç bir gün boyunca tarayıcında durur, bize gönderilmez.</p>
 <p>Bu değerler aktif olarak kullandığın özellikler için zorunludur, bu yüzden onay penceresi gerekmez. tools.argun.dev için site verilerini tarayıcı ayarlarından temizleyerek istediğin zaman silebilirsin. Yapay zekâ modeli ve OCR dosyaları tekrar indirilmesin diye tarayıcı önbelleğinde de tutulabilir.</p>
 
 <h2>6. Ziyaret sırasında oluşan teknik veriler</h2>
@@ -183,9 +190,9 @@
 <h2>13. İletişim</h2>
 <p>Argun · <a href="https://argun.dev">argun.dev</a> · <a href="mailto:hello@argun.dev">hello@argun.dev</a></p>
 </div>
-<footer><span>© 2026 Argun · <a href="https://argun.dev">argun.dev</a></span><span><a href="../privacy/" data-tr="Gizlilik Politikası">Privacy Policy</a> · <a href="../terms/" data-tr="Kullanım Şartları">Terms of Service</a> · <a href="../licenses/" data-tr="Lisanslar">Licenses</a> · <a href="mailto:hello@argun.dev">hello@argun.dev</a></span></footer>
+<footer><span data-social></span><span>© 2026 Argun · <a href="https://argun.dev">argun.dev</a></span><span><a href="../privacy/" data-tr="Gizlilik Politikası">Privacy Policy</a> · <a href="../terms/" data-tr="Kullanım Şartları">Terms of Service</a> · <a href="../licenses/" data-tr="Lisanslar">Licenses</a> · <a href="mailto:hello@argun.dev">hello@argun.dev</a></span></footer>
 </main>
 <script>if(location.protocol==="file:")document.querySelectorAll("a[href$=\"/\"]").forEach(a=>{if(!/^https?:|^mailto:/.test(a.getAttribute("href")))a.href=a.getAttribute("href")+"index.html"})</script>
-<script>(()=>{let l='en';try{l=JSON.parse(localStorage.getItem('at-lang')||'"en"')}catch(e){}const set=v=>{document.documentElement.lang=v;document.querySelectorAll('[data-l]').forEach(e=>e.hidden=e.dataset.l!=v);document.querySelectorAll('[data-set]').forEach(b=>b.classList.toggle('on',b.dataset.set==v));document.querySelectorAll('[data-tr]').forEach(a=>{a.dataset.en=a.dataset.en||a.textContent;a.textContent=v=='tr'?a.dataset.tr:a.dataset.en});document.title=v=='tr'?(document.querySelector('[data-l=tr] h1').textContent+' · Argun Tools'):(document.querySelector('[data-l=en] h1').textContent+' · Argun Tools')};set(l=='tr'?'tr':'en');document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('at-lang',JSON.stringify(b.dataset.set))}catch(e){}set(b.dataset.set)})})()</script>
+<script>(()=>{let l='en';try{l=JSON.parse(localStorage.getItem('at-lang')||'"en"')}catch(e){}const set=v=>{document.documentElement.lang=v;document.querySelectorAll('[data-l]').forEach(e=>e.hidden=e.dataset.l!=v);document.querySelectorAll('[data-set]').forEach(b=>b.classList.toggle('on',b.dataset.set==v));document.querySelectorAll('[data-tr]').forEach(a=>{a.dataset.en=a.dataset.en||a.textContent;a.textContent=v=='tr'?a.dataset.tr:a.dataset.en});document.title=v=='tr'?(document.querySelector('[data-l=tr] h1').textContent+' · Argun Tools'):(document.querySelector('[data-l=en] h1').textContent+' · Argun Tools')};set(l=='tr'?'tr':'en');document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{window.DIL&&DIL.set(b.dataset.set);set(b.dataset.set)})})()</script>
 </body>
 </html>
